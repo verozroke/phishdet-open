@@ -1,0 +1,16 @@
+{
+ "analysis": "C3 (post hoc, 12.12.2026)",
+ "alpha": 0.01,
+ "n_boot": 1000,
+ "seed": 42,
+ "rank_edges": [
+  1000,
+  10000,
+  100000,
+  1000000
+ ],
+ "tranco": "data/external/tranco_top1m.csv",
+ "max_abs_diff_vs_c1_residual": 5.811323644522304e-17,
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "prob_cache": "results/paper2"
+}

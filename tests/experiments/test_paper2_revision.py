@@ -148,3 +148,116 @@ def test_splits_scale_with_object_dtype_groups() -> None:
     rev.subsample_by_group(d1[0].train, groups, target=50_000)
     assert time.monotonic() - t < 60
     assert rev.seen_in(np.array(["a", "b"], dtype=object), np.array(["b", "c"], dtype=object)).tolist() == [False, True]
+
+
+def _tiny(tmp_path: Path) -> tuple[rev.Data, rev.Split, dict[str, int], Path]:
+    urls, y, _ = _urls()
+    groups = np.array([f"g{i // 2}.example" for i in range(len(y))])
+    d = rev.Data(df=None, y=y, groups=groups, months=np.array(["2026-01"] * len(y)), urls=urls, Xa=np.zeros((len(y), 1)))  # type: ignore[arg-type]
+    split = rev.Split("gkf", "r0_f0", np.arange(0, 180), np.arange(180, 240))
+    return d, split, {"stacking_inner_splits": 3, "seed": 42}, tmp_path / "probs" / "r0_f0"
+
+
+def test_parse_config_inverts_name_and_cgrid_keeps_vectorizer() -> None:
+    for c in rev.search_configs():
+        assert rev.parse_config(c.name) == c
+    with pytest.raises(ValueError):
+        rev.parse_config("C10_n3-6_v1000000_other")
+    best = rev.NgramConfig(10.0, (3, 6), 1_000_000, True)
+    grid = rev.cgrid_configs(best)
+    assert grid[0] == best and [c.C for c in grid] == [10.0, 30.0, 100.0, 300.0]
+    assert {c.vec_key for c in grid} == {best.vec_key}
+    assert rev.cgrid_configs(best, [10, 30]) == grid[:2]
+
+
+def test_select_config_prefers_lower_loss_then_smaller_c() -> None:
+    a, b, c = (rev.NgramConfig(x, (3, 5), 300_000, False) for x in (10.0, 30.0, 100.0))
+    assert rev.select_config([a, b, c], {a.name: 0.2, b.name: 0.1, c.name: 0.15}) == b
+    assert rev.select_config([c, b, a], {a.name: 0.1, b.name: 0.1, c.name: 0.1}) == a
+
+
+def test_run_tasks_resumable_and_assemble_matches_direct_fit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    d, split, cfg, sdir = _tiny(tmp_path)
+    c = rev.NgramConfig(30.0, (3, 5), 300_000, False)
+    tasks = rev.split_tasks(split, d, cfg, sdir, [c])
+    assert [t.part for t in tasks] == ["oof0", "oof1", "oof2", "test"]
+    rev.run_tasks(tasks[:2], d, seed=42, tol=1e-6, max_iter=500, jobs=1)
+    assert rev.assemble(split, d, cfg, sdir, c) is None
+    calls: list[str] = []
+    real = rev._fit_task
+
+    def spy(*args: object) -> tuple[str, int, float]:
+        calls.append(str(args[-1]))
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(rev, "_fit_task", spy)
+    rev.run_tasks(tasks, d, seed=42, tol=1e-6, max_iter=500, jobs=1)
+    assert sorted(calls) == sorted(t.label for t in tasks[2:])
+    calls.clear()
+    rev.run_tasks(tasks, d, seed=42, tol=1e-6, max_iter=500, jobs=1)
+    assert calls == []
+    got = rev.assemble(split, d, cfg, sdir, c)
+    assert got is not None
+    oof, test, iters = got
+    assert len(oof) == 180 and len(test) == 60 and len(iters) == 4 and not np.isnan(oof).any()
+    vec = rev._vectorizer(c)
+    ref = rev._lr(c.C, 42, 1e-6, 500).fit(vec.fit_transform(d.urls[split.train]), d.y[split.train])
+    assert np.array_equal(test, ref.predict_proba(vec.transform(d.urls[split.test]))[:, 1])
+    inner = rev.group_kfold_assignment(d.groups[split.train], n_splits=3, seed=42)
+    tr, va = np.flatnonzero(inner != 0), np.flatnonzero(inner == 0)
+    vec = rev._vectorizer(c)
+    ref = rev._lr(c.C, 42, 1e-6, 500).fit(vec.fit_transform(d.urls[split.train][tr]), d.y[split.train][tr])
+    assert np.array_equal(oof[va], ref.predict_proba(vec.transform(d.urls[split.train][va]))[:, 1])
+    assert len(set(d.groups[split.train][tr]) & set(d.groups[split.train][va])) == 0
+    with pytest.raises(RuntimeError):
+        rev.run_tasks(tasks, d, seed=42, tol=1e-4, max_iter=500, jobs=1)
+
+
+def test_check_test_idx_detects_other_split(tmp_path: Path) -> None:
+    d, split, _, sdir = _tiny(tmp_path)
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    sdir.mkdir(parents=True)
+    np.save(ref / "test_idx.npy", split.test)
+    rev._check_test_idx(split, sdir, ref)
+    assert np.array_equal(np.load(sdir / "test_idx.npy"), split.test)
+    np.save(ref / "test_idx.npy", split.test[::-1])
+    with pytest.raises(RuntimeError):
+        rev._check_test_idx(split, sdir, ref)
+
+
+def test_star_ensembles_voting_is_mean_and_scores_cover_train() -> None:
+    rng = np.random.default_rng(0)
+    y = (np.arange(90) % 2).astype(np.int8)
+    oof = {"a": np.clip(y * 0.6 + rng.random(90) * 0.4, 0, 1), "b": np.clip(y * 0.5 + rng.random(90) * 0.5, 0, 1)}
+    test = {"a": rng.random(30), "b": rng.random(30)}
+    train = rev.star_ensembles(test, oof, y, np.arange(90) % 3, [("_x", "a", "b")], 42)
+    assert np.allclose(test["Voting*_x"], (test["a"] + test["b"]) / 2)
+    assert set(train) == {"a", "b", "Voting*_x", "Stacking*_x"} and len(test["Stacking*_x"]) == 30
+    assert not np.isnan(train["Stacking*_x"]).any()
+
+
+def _rule_frames(sel_c: float, delta: float, diff: float, folds: int, p: float):  # type: ignore[no-untyped-def]
+    import pandas as pd
+
+    curve = pd.DataFrame([{"split_id": f"s{i}", "C": c, "selected": c == sel_c, "n_iter_max": 500}
+                          for i in range(2) for c in (10.0, 30.0, 100.0, 300.0)])
+    summ = pd.DataFrame([{"protocol": pr, "kind": k, "model": m, "f1": 0.9 + (delta if m == "TFIDF_LR_tuned" else 0),
+                          "recall": 0.8 + (delta if m == "TFIDF_LR_tuned" else 0)}
+                         for pr in ("gkf", "temporal_fixed") for k in ("t05", "t1pct")
+                         for m in ("TFIDF_LR_c10", "TFIDF_LR_tuned")])
+    stats = pd.DataFrame([{"model_a": "Stacking*_ngt", "model_b": "TFIDF_LR_tuned", "kind": "t1pct",
+                           "metric": "recall", "diff": diff, "folds_a_better": folds, "n_folds": 5, "p_nb": p}])
+    return curve, summ, stats
+
+
+def test_rule_check_applies_preregistered_definitions() -> None:
+    ok = rev.rule_check(*_rule_frames(100.0, 0.0015, 0.006, 5, 0.01), max_c=300.0, max_iter=20_000)
+    assert ok["grid_bounded_everywhere"] and ok["plateau"] and not ok["hit_max_iter"]
+    assert ok["stacking_vs_ngram_recall_t1pct"]["advantage_kept"]
+    assert ok["selected_C"] == {"s0": 100.0, "s1": 100.0}
+    bad = rev.rule_check(*_rule_frames(300.0, 0.0025, 0.006, 4, 0.01), max_c=300.0, max_iter=500)
+    assert not bad["grid_bounded_everywhere"] and not bad["plateau"] and bad["hit_max_iter"]
+    assert not bad["stacking_vs_ngram_recall_t1pct"]["advantage_kept"]
+    assert not rev.rule_check(*_rule_frames(100.0, 0.0, -0.001, 0, 0.5), max_c=300.0, max_iter=20_000)[
+        "stacking_vs_ngram_recall_t1pct"]["advantage_kept"]

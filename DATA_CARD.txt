@@ -1,0 +1,211 @@
+Data card of the corpus
+=======================
+
+The structure follows Datasheets for Datasets (Gebru et al., 2021). The
+corpus itself is not distributed (see section 7); this card documents how it
+was built so that it can be rebuilt and so that its limitations are known.
+
+
+1. Purpose
+----------
+
+Binary classification of URLs (phishing or benign) with evaluation
+  - on registered domains unseen in training (grouped cross-validation by
+    registered domain, taking private suffixes of the Public Suffix List
+    into account);
+  - on months after the training period (temporal splits).
+The corpus contains URLs only. It is not intended for the evaluation of
+page-content features.
+
+
+2. Composition
+--------------
+
+Window                 1 October 2025 to 30 September 2026 (UTC), 12 months
+URLs                   443,709
+Phishing               147,903 (history of the OpenPhish public feed)
+Benign                 295,806 (Common Crawl, one crawl per month)
+Class ratio            1:2 in every month (exact)
+Home pages             phishing 45.8%, benign 39.8% overall; the share is
+                       equalized within strata and platforms (section 4)
+On hosting platforms   phishing 40.2% (any private suffix of the Public
+                       Suffix List; 38.0% on the 28 platforms of the
+                       configuration), benign 15.0%
+Benign strata          popular domains (Tranco rank up to 100,000)
+                       158,190 (53.5%); long-tail domains (rank 100,000 to
+                       1,000,000) 93,244 (31.5%); platform pages 44,372
+                       (15.0%)
+Registered domains     phishing 86,737, benign 128,194, present in both
+                       classes 159
+Top-level domains      phishing 412, benign 357
+Columns                16 (URL as collected and canonical, label, source,
+                       first-seen time, month, host, registered domain in
+                       two definitions, home-page flag, platform flag,
+                       benign stratum, provenance)
+
+By month (phishing / benign): 2025-10 12,635 / 25,270; 2025-11 11,713 /
+23,426; 2025-12 12,022 / 24,044; 2026-01 11,999 / 23,998; 2026-02 10,506 /
+21,012; 2026-03 10,602 / 21,204; 2026-04 10,852 / 21,704; 2026-05 14,104 /
+28,208; 2026-06 13,041 / 26,082; 2026-07 14,835 / 29,670; 2026-08 13,622 /
+27,244; 2026-09 11,972 / 23,944.
+
+
+3. Collection
+-------------
+
+Phishing. Version history of the OpenPhish public feed
+(github.com/openphish/public_feed): 12,051 versions of the feed, 381,551
+distinct URLs. The first-seen time of a URL is the commit time of the first
+version that contains it. This is an upper estimate of the moment of
+detection; within the window the feed is updated every 12 hours.
+
+Benign. Columnar URL index of Common Crawl, one crawl per month of the
+window: CC-MAIN-2025-43, 2025-47, 2025-51, 2026-04, 2026-08, 2026-12,
+2026-17, 2026-21, 2026-25, 2026-30, 2026-34, 2026-39. Only successful
+captures of HTML pages are taken (fetch status 200, detected type
+text/html). Domains come from the Tranco list of 28 September 2026 (list ID
+N2PGW, top 1,000,000) and from 28 hosting platforms. The first-seen time is
+the fetch time of the crawl.
+
+Sampling of benign candidates. Outside platforms, row groups of the index
+are visited in van der Corput order, so that any prefix of the visit covers
+the whole key range evenly; at most 10 URLs per domain are taken from a row
+group, home pages first; the visit stops when the candidates cover 1.5
+times the targets of the month (44 to 69 row groups of 1,327 to 1,714 per
+crawl). For each platform up to 8 row groups are read (up to 16 if the
+supply is short), with separate quotas for home pages and deeper pages and
+at most 2 URLs per tenant in a row group. The pool after canonicalization
+holds 2,048,641 candidates.
+
+All identifiers (list ID, crawl IDs, commit range of the feed history,
+Public Suffix List snapshot) and checksums are in
+docs/reproducibility/checksums.json and data/corpus/corpus_v2/manifest.json.
+The sampling seed is 20260930. The assembly is deterministic: builds on two
+machines with different Python versions matched row by row.
+
+
+4. Preprocessing and artifact control
+-------------------------------------
+
+Cleaning (phishing / benign):
+  in the window before cleaning        165,688 / 2,048,641 candidates
+  duplicates after canonicalization    12 / 186,064
+  URL seen in a phishing feed          - / 92
+  platform tenant seen in phishing     - / 304
+  platform outside the list            - / 3,107
+  cap per registered domain            17,773 (50 per domain and month) /
+                                       16,999 (20 per domain in the class)
+  result                               147,903 / pool 1,842,075, sample
+                                       295,806
+
+Canonicalization is the same for both classes: the case of the path and the
+query is kept, the fragment is removed.
+
+Share of home pages. The share of home pages in the benign class is matched
+to the phishing class in every month outside platforms and, inside the
+platform stratum, for every platform separately (cells "platform x home
+page"; the platform mix of a month follows phishing of that month). Two
+earlier builds were rejected: the first failed the automated checks, the
+second passed them but differed between the classes in the share of home
+pages within individual platforms (on one platform 1.4% of phishing URLs
+against 59% of benign URLs were home pages), after which the per-platform
+criterion was added to the checks.
+
+Automated checks of the final build (all passed):
+  C1  no shortage of benign URLs in any month;
+  C2  benign URLs borrowed from an adjacent month: 6,884 (2.3%, limit 10%),
+      all of them home pages of popular domains from the following month;
+  C3  share of home pages within +-5 points: outside platforms by month, for
+      every platform over the window and by month;
+  C4  share of platform pages in the benign class 15 +-3%: 15.0% in every
+      month;
+  C5  separability of single probe features (the larger of ROC-AUC and one
+      minus ROC-AUC) at most 0.75: the maximum is 0.637 (URL scheme);
+      platform flag 0.626, number of slashes in the path 0.603, path length
+      0.602, "www" prefix 0.559, URL length 0.552, home-page flag 0.530; the
+      home-page flag inside individual platforms at most 0.52.
+
+Manual review of labels. 350 phishing and 350 benign URLs (200 on platforms,
+75 on popular and 75 on long-tail domains) were reviewed by the authors.
+Three wrong labels were found among the 348 phishing URLs for which a
+category could be determined (0.86%; 95% Wilson interval 0.29% to 2.50%) and
+none among the benign URLs (upper bound 1.52% after weighting by the strata
+of the corpus). Phishing URLs were checked with VirusTotal and by the form
+of the URL and were not opened in a browser; benign pages were opened.
+
+
+5. Known limitations
+--------------------
+
+1. One phishing source. The phishing class comes from a single feed, chosen
+   for its reliable first-seen times. Recall measured on it should not be
+   transferred to other sources.
+2. Different meaning of time. For phishing the time stamp is the first
+   publication in the feed, for benign pages the time of the crawl.
+3. Different collection procedures. Phishing URLs come from a feed, benign
+   URLs from a crawler. The filters of the crawl index (status 200,
+   text/html) apply to the benign class only.
+4. Platforms without benign pages. The Common Crawl index contains no
+   successful captures of pages.dev in any of the 12 crawls, and for five
+   other platforms (azurefd.net, ipfs.dweb.link, trycloudflare.com,
+   typedream.app, zeabur.app) benign coverage is below half of the expected
+   value. These six platforms hold 16,390 phishing URLs (11.08%) and 375
+   benign URLs (0.13%). The rule that selects them (benign coverage below
+   0.5) was fixed before any model metrics were inspected. Metrics are
+   reported with and without these URLs.
+5. Top-level domains present in one class only. Because the crawl index is
+   sorted by a key that starts with the top-level domain and only a part of
+   the row groups is read, the benign class outside platforms covers 31 to
+   86 top-level domains per crawl. 194 top-level domains occur only in the
+   phishing class (15,126 URLs, 10.23% of phishing). This was found after
+   the experiments (post hoc). Metrics are reported with and without these
+   URLs.
+6. Popularity list from the end of the window. The Tranco list of 28
+   September 2026 reflects popularity at the end of the period. A subset
+   restricted to domains already listed on 28 September 2025 is evaluated
+   as a sensitivity analysis.
+7. Hardest negatives are underrepresented. Benign URLs that had appeared in
+   a phishing feed and platform tenants seen in phishing were excluded, so
+   pages of compromised legitimate sites are rare (159 registered domains
+   occur in both classes). New and unpopular benign domains are absent.
+8. Label noise. Feeds contain false positives and crawls contain malicious
+   pages; the estimate is given in section 4.
+9. Borrowed benign URLs. 2.3% of benign URLs were captured by the crawler one
+   month later than the month they are assigned to. Under the temporal
+   protocols this does not leak URLs or domains into the test set.
+10. Drift. The share of platforms in phishing varies by month from 20.6% to
+    56.1%. Metrics inside the window do not guarantee performance outside
+    it.
+
+
+6. Uses that are not appropriate
+--------------------------------
+
+Estimating absolute error rates on live traffic (the class ratio and the
+benign sample are constructed), evaluating content-based detectors, and
+comparing with results obtained under random splitting without regrouping
+by registered domain.
+
+
+7. Licensing and ethics
+-----------------------
+
+OpenPhish: the terms of use of the feed prohibit the transfer of its data to
+third parties, so the URLs, per-row probabilities and fold assignments are
+not published. Common Crawl and Tranco are open research resources and are
+used under their terms. The corpus contains no personal data; phishing URLs
+may carry tokens of victims in query strings, which is one more reason not
+to publish them.
+
+
+8. Versioning
+-------------
+
+SHA-256 of the corpus file
+    73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e
+Content hash (independent of file chunking)
+    df78ad21c98a9d8d74b5425b27174f836eb30be440360114c5b9b6b687fdc2ed
+Tranco list
+    N2PGW (28 September 2026)
+Experiments refer to the corpus by its SHA-256 and to the splits by fold
+fingerprints (results/paper2/meta.json).

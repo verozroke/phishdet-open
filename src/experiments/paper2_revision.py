@@ -20,12 +20,12 @@ from sklearn.metrics import log_loss
 from src.analysis import paper2_threshold as e6
 from src.analysis import rev_common as rc
 from src.evaluation.splits import group_kfold_assignment, iter_folds
-from src.evaluation.stats import corrected_resampled_ttest, holm, paired_group_bootstrap
+from src.evaluation.stats import corrected_resampled_ttest, holm, paired_group_bootstrap, pairwise_tests
 from src.evaluation.temporal import fixed_cutoff_split, split_indices
 from src.experiments import paper2
 from src.experiments.paper2 import Split, save_npy, save_text
 from src.models.baselines import TFIDF_PARAMS, meta_lr, soft_vote
-from src.models.zoo import EnsembleSpec
+from src.models.zoo import EnsembleSpec, ensemble_specs
 
 logger = logging.getLogger("experiments.paper2_revision")
 
@@ -350,10 +350,11 @@ def _vectorizer(cfg: NgramConfig) -> TfidfVectorizer:
 
 
 LR_TOL_DEFAULT = 1e-4
+LR_MAX_ITER = 2000
 
 
-def _lr(C: float, seed: int, tol: float = LR_TOL_DEFAULT) -> LogisticRegression:
-    return LogisticRegression(C=C, max_iter=2000, class_weight="balanced", random_state=seed, tol=tol)
+def _lr(C: float, seed: int, tol: float = LR_TOL_DEFAULT, max_iter: int = LR_MAX_ITER) -> LogisticRegression:
+    return LogisticRegression(C=C, max_iter=max_iter, class_weight="balanced", random_state=seed, tol=tol)
 
 
 def _fit_lr(Xtr: Any, ytr: np.ndarray, Xva: Any, C: float, seed: int, tol: float = LR_TOL_DEFAULT
@@ -451,6 +452,11 @@ def r2_models(split: Split, sdir: Path, main_dir: Path, e4_dir: Path | None, d: 
         test["CatBoost_tuned"] = np.load(e4_dir / "CatBoost_tuned.npy")
         oof["CatBoost_tuned"] = np.load(e4_dir / "oof_CatBoost_tuned.npy")
         pairs.append(("_both", "CatBoost_tuned", "TFIDF_LR_tuned"))
+    return test, star_ensembles(test, oof, ytr, inner, pairs, seed)
+
+
+def star_ensembles(test: dict[str, np.ndarray], oof: dict[str, np.ndarray], ytr: np.ndarray, inner: np.ndarray,
+                   pairs: Sequence[tuple[str, str, str]], seed: int) -> dict[str, np.ndarray]:
     train = {k: v for k, v in oof.items()}
     for suffix, a, b in pairs:
         test[f"Voting*{suffix}"] = soft_vote(test[a], test[b])
@@ -459,7 +465,7 @@ def r2_models(split: Split, sdir: Path, main_dir: Path, e4_dir: Path | None, d: 
         meta = meta_lr(seed).fit(np.column_stack([oof[a], oof[b]]), ytr)
         test[f"Stacking*{suffix}"] = meta.predict_proba(np.column_stack([test[a], test[b]]))[:, 1]
         train[f"Stacking*{suffix}"] = e6.crossfit_stacking(spec, oof, ytr, inner, seed=seed)
-    return test, train
+    return train
 
 
 def evaluate_r2(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split], main_root: Path,
@@ -516,6 +522,21 @@ def evaluate_r2(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split]
     comps = [("TFIDF_LR_tuned", "TFIDF_LR"), ("Voting*_ngt", "Voting*"), ("Stacking*_ngt", "Stacking*"),
              ("Voting*_ngt", "TFIDF_LR_tuned"), ("Stacking*_ngt", "TFIDF_LR_tuned"),
              ("Voting*_both", "TFIDF_LR_tuned"), ("Stacking*_both", "TFIDF_LR_tuned")]
+    st_rows = gkf_comparisons(g, comps)
+    if st_rows:
+        st_df = pd.DataFrame(st_rows)
+        st_df.to_csv(out / "stats_gkf.csv", index=False)
+        lines += ["## GroupKFold, повтор 0: парные сравнения (t-тест Надо и Бенджио, 5 фолдов, без поправки)", "",
+                  rc.md_table(st_df), ""]
+    b_rows = fixed_comparisons(done, comps, d, cfg, n_boot)
+    if b_rows:
+        bdf = pd.DataFrame(b_rows)
+        bdf.to_csv(out / "bootstrap_fixed.csv", index=False)
+        lines += ["## Фиксированная граница: парный групповой бутстреп", "", rc.md_table(bdf), ""]
+    (out / "tables.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def gkf_comparisons(g: pd.DataFrame, comps: Sequence[tuple[str, str]]) -> list[dict[str, Any]]:
     st_rows = []
     for a, b in comps:
         for kind, metric in (("t05", "f1"), ("t1pct", "recall"), ("t1pct", "fpr")):
@@ -528,12 +549,13 @@ def evaluate_r2(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split]
             st_rows.append({"model_a": a, "model_b": b, "kind": kind, "metric": metric, "mean_a": float(w[a].mean()),
                             "mean_b": float(w[b].mean()), "diff": float(diff.mean()),
                             "folds_a_better": int((diff > 0).sum()), "n_folds": len(diff), "p_nb": tt.p})
-    if st_rows:
-        st_df = pd.DataFrame(st_rows)
-        st_df.to_csv(out / "stats_gkf.csv", index=False)
-        lines += ["## GroupKFold, повтор 0: парные сравнения (t-тест Надо и Бенджио, 5 фолдов, без поправки)", "",
-                  rc.md_table(st_df), ""]
-    b_rows = []
+    return st_rows
+
+
+def fixed_comparisons(done: Sequence[tuple[Split, dict[str, np.ndarray], dict[str, float]]],
+                      comps: Sequence[tuple[str, str]], d: Data, cfg: dict[str, Any], n_boot: int
+                      ) -> list[dict[str, Any]]:
+    b_rows: list[dict[str, Any]] = []
     for s, test, thr in done:
         if s.protocol != "temporal_fixed":
             continue
@@ -547,11 +569,7 @@ def evaluate_r2(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split]
                                             n_boot=n_boot, seed=int(cfg["seed"]), threshold=0.5)
                 b_rows += [{"model_a": a, "model_b": b, "kind": kind, "metric": k, "diff": r.diff, "ci_low": r.ci_low,
                             "ci_high": r.ci_high, "p": r.p} for k, r in bs.items()]
-    if b_rows:
-        bdf = pd.DataFrame(b_rows)
-        bdf.to_csv(out / "bootstrap_fixed.csv", index=False)
-        lines += ["## Фиксированная граница: парный групповой бутстреп", "", rc.md_table(bdf), ""]
-    (out / "tables.md").write_text("\n".join(lines), encoding="utf-8")
+    return b_rows
 
 
 def r2_splits(d: Data, cfg: dict[str, Any], scratch: Path) -> list[Split]:
@@ -580,6 +598,462 @@ def run_r2(cfg: dict[str, Any], out: Path, *, threads: int, lr_jobs: int = 6, sp
         for s in todo:
             r2_split(s, d, c, out / "probs" / s.split_id, configs, lr_jobs=lr_jobs, tol=tol)
     evaluate_r2(d, c, out, splits, Path(cfg["out_dir"]), e4_root if e4_root and e4_root.exists() else None)
+
+
+EXTRA_C: tuple[float, ...] = (30.0, 100.0, 300.0)
+CGRID_MAX_ITER = 20_000
+CONV_TOL = 1e-6
+BASE_RUN = Path("results/paper2_revision/r2_tol1e-06")
+PLATEAU = 0.002
+CONV_ENSEMBLES: tuple[str, ...] = ("Voting", "Voting*", "Stacking", "Stacking*")
+VARIANTS: tuple[str, ...] = ("default", "converged")
+HEADLINE: tuple[tuple[str, str], ...] = (("t05", "f1"), ("t1pct", "recall"))
+
+
+def parse_config(name: str) -> NgramConfig:
+    c, n, v, s = name.split("_")
+    lo, hi = n[1:].split("-")
+    cfg = NgramConfig(float(c[1:]), (int(lo), int(hi)), int(v[1:]), s == "sub")
+    if cfg.name != name:
+        raise ValueError(f"cannot parse n-gram configuration name {name!r}")
+    return cfg
+
+
+def cgrid_configs(best: NgramConfig, extra_c: Sequence[float] = EXTRA_C) -> list[NgramConfig]:
+    out = [best]
+    for c in extra_c:
+        cand = NgramConfig(float(c), best.ngram, best.vocab, best.sublinear)
+        if cand not in out:
+            out.append(cand)
+    return out
+
+
+@dataclass(frozen=True)
+class FitTask:
+
+    split_id: str
+    config: NgramConfig
+    part: str
+    train: np.ndarray
+    test: np.ndarray
+    dest: Path
+
+    @property
+    def label(self) -> str:
+        return f"{self.split_id} {self.config.name} {self.part}"
+
+    @property
+    def done(self) -> bool:
+        return self.dest.with_suffix(".json").exists()
+
+
+def _inner(split: Split, d: Data, cfg: dict[str, Any]) -> np.ndarray:
+    return group_kfold_assignment(d.groups[split.train], n_splits=int(cfg["stacking_inner_splits"]),
+                                  seed=int(cfg["seed"]))
+
+
+def split_tasks(split: Split, d: Data, cfg: dict[str, Any], sdir: Path, configs: Sequence[NgramConfig]
+                ) -> list[FitTask]:
+    tasks = []
+    folds = list(iter_folds(_inner(split, d, cfg)))
+    for c in configs:
+        for k, tr, va in folds:
+            tasks.append(FitTask(split.split_id, c, f"oof{k}", split.train[tr], split.train[va],
+                                 sdir / "parts" / f"{c.name}_oof{k}.npy"))
+        tasks.append(FitTask(split.split_id, c, "test", split.train, split.test, sdir / "parts" / f"{c.name}_test.npy"))
+    return tasks
+
+
+def _fit_task(urls_tr: np.ndarray, y_tr: np.ndarray, urls_te: np.ndarray, c: NgramConfig, seed: int, tol: float,
+              max_iter: int, dest: Path, label: str) -> tuple[str, int, float]:
+    t = time.monotonic()
+    vec = _vectorizer(c)
+    m = _lr(c.C, seed, tol, max_iter).fit(vec.fit_transform(urls_tr), y_tr)
+    save_npy(dest, m.predict_proba(vec.transform(urls_te))[:, 1])
+    n_it = int(m.n_iter_[0])
+    save_text(dest.with_suffix(".json"), json.dumps({"n_iter": n_it, "max_iter": max_iter, "tol": tol}))
+    return label, n_it, time.monotonic() - t
+
+
+def run_tasks(tasks: Sequence[FitTask], d: Data, *, seed: int, tol: float, max_iter: int, jobs: int) -> None:
+    from joblib import Parallel, delayed
+
+    for t in tasks:
+        f = t.dest.with_suffix(".json")
+        if f.exists() and json.loads(f.read_text())["tol"] != tol:
+            raise RuntimeError(f"{f}: cache was computed with another tol; use another --out")
+    todo = [t for t in tasks if not t.done]
+    logger.info("fits: %d to run, %d cached", len(todo), len(tasks) - len(todo))
+    if not todo:
+        return
+    for t in todo:
+        t.dest.parent.mkdir(parents=True, exist_ok=True)
+    start = time.monotonic()
+    res = Parallel(n_jobs=min(jobs, len(todo)), return_as="generator_unordered")(
+        delayed(_fit_task)(d.urls[t.train], d.y[t.train], d.urls[t.test], t.config, seed, tol, max_iter, t.dest,
+                           t.label) for t in todo)
+    for i, (label, n_it, sec) in enumerate(res, 1):
+        logger.info("fit %d/%d done: %s, %d iterations, %.0fs (elapsed %.0fs)", i, len(todo), label, n_it, sec,
+                    time.monotonic() - start)
+
+
+def assemble(split: Split, d: Data, cfg: dict[str, Any], sdir: Path, c: NgramConfig
+             ) -> tuple[np.ndarray, np.ndarray, list[int]] | None:
+    tasks = split_tasks(split, d, cfg, sdir, [c])
+    if not all(t.done for t in tasks):
+        return None
+    oof = np.full(len(split.train), np.nan)
+    pos = {int(k): va for k, _, va in iter_folds(_inner(split, d, cfg))}
+    for t in tasks[:-1]:
+        oof[pos[int(t.part[3:])]] = np.load(t.dest)
+    if np.isnan(oof).any():
+        raise RuntimeError(f"{split.split_id} {c.name}: out-of-fold scores are incomplete")
+    iters = [int(json.loads(t.dest.with_suffix(".json").read_text())["n_iter"]) for t in tasks]
+    return oof, np.load(tasks[-1].dest), iters
+
+
+def _check_test_idx(split: Split, sdir: Path, ref_dir: Path) -> None:
+    for f in (sdir / "test_idx.npy", ref_dir / "test_idx.npy"):
+        if f.exists() and not np.array_equal(np.load(f), split.test):
+            raise RuntimeError(f"{split.split_id}: test indices differ from {f}")
+    save_npy(sdir / "test_idx.npy", split.test)
+
+
+def _env_row(split_id: str, what: str, got: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
+    return {"split_id": split_id, "what": what, "max_abs_diff": float(np.abs(got - ref).max()),
+            "decisions_differ": int(((got >= 0.5) != (ref >= 0.5)).sum()), "n": len(ref)}
+
+
+def _env_lines(env: pd.DataFrame, title: str) -> list[str]:
+    if not len(env):
+        return [f"## {title}", "", "_Эталона для сверки нет._", ""]
+    same = bool((env["decisions_differ"] == 0).all())
+    return [f"## {title}", "", ("_Решения совпадают на всех строках: окружение то же._" if same else
+                                "_Есть расхождения: окружение отличается от прогона-эталона; пришлите эту таблицу._"),
+            "", rc.md_table(env, "{:.2e}"), ""]
+
+
+def conv_models(split: Split, sdir: Path, main_dir: Path, d: Data, cfg: dict[str, Any]
+                ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, dict[str, float]], list[int], float] | None:
+    got = assemble(split, d, cfg, sdir, DEFAULT_NGRAM)
+    if got is None:
+        return None
+    seed = int(cfg["seed"])
+    ytr, inner = d.y[split.train], _inner(split, d, cfg)
+    specs = ensemble_specs(cfg.get("star_booster", "CatBoost"))
+    branch_b = {"default": (np.load(main_dir / "oof_TFIDF_LR.npy"), np.load(main_dir / "TFIDF_LR.npy")),
+                "converged": (got[0], got[1])}
+    probs: dict[str, dict[str, np.ndarray]] = {}
+    thr: dict[str, dict[str, float]] = {}
+    for variant, (oof_b, test_b) in branch_b.items():
+        oof = {"RandomForest": np.load(main_dir / "oof_RandomForest.npy"),
+               "CatBoost": np.load(main_dir / "oof_CatBoost.npy"), "TFIDF_LR": oof_b}
+        test = {"RandomForest": np.load(main_dir / "RandomForest.npy"), "CatBoost": np.load(main_dir / "CatBoost.npy"),
+                "TFIDF_LR": test_b}
+        train = e6.train_scores(oof, ytr, inner, star_booster=cfg.get("star_booster", "CatBoost"), seed=seed)
+        for name in CONV_ENSEMBLES:
+            spec = specs[name]
+            a, b = spec.branch_a, spec.branch_b
+            if spec.kind == "voting":
+                test[name] = soft_vote(test[a], test[b], weights=spec.weights)
+            else:
+                meta = meta_lr(seed).fit(np.column_stack([oof[a], oof[b]]), ytr)
+                test[name] = meta.predict_proba(np.column_stack([test[a], test[b]]))[:, 1]
+        probs[variant] = test
+        thr[variant] = {m: e6.threshold_at_fpr(train[m][ytr == 0], rc.ALPHA) for m in MODELS}
+    files = {"Voting": "Voting.npy", "Voting*": "Voting_star.npy", "Stacking": "Stacking.npy",
+             "Stacking*": "Stacking_star.npy"}
+    self_check = max(float(np.abs(probs["default"][m] - np.load(main_dir / f)).max()) for m, f in files.items())
+    return probs, thr, got[2], self_check
+
+
+def evaluate_conv(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split], main_root: Path,
+                  base_run: Path | None, max_iter: int = LR_MAX_ITER) -> None:
+    rows, env, iters, checks = [], [], [], []
+    for s in splits:
+        sdir = out / "probs" / s.split_id
+        res = conv_models(s, sdir, main_root / s.protocol / "probs" / s.split_id, d, cfg)
+        if res is None:
+            continue
+        probs, thr, n_it, self_check = res
+        yte = d.y[s.test]
+        for variant in VARIANTS:
+            for m in MODELS:
+                for kind, t in (("t05", float(cfg["threshold"])), ("t1pct", thr[variant][m])):
+                    rows.append({"split_id": s.split_id, "variant": variant, "model": m, "kind": kind,
+                                 **rc.rates(*rc.confusion(yte, probs[variant][m] >= t)),
+                                 "n_train": len(s.train), "n_test": len(s.test)})
+        iters.append({"split_id": s.split_id, "n_iter_min": min(n_it), "n_iter_max": max(n_it),
+                      "hit_max_iter": int(max(n_it) >= max_iter)})
+        checks.append({"split_id": s.split_id, "ensembles_vs_cache_max_abs_diff": self_check})
+        bdir = None if base_run is None else base_run / "probs" / s.split_id
+        if bdir is not None and (bdir / "TFIDF_LR_default.npy").exists():
+            got = assemble(s, d, cfg, sdir, DEFAULT_NGRAM)
+            assert got is not None
+            env.append(_env_row(s.split_id, "test", got[1], np.load(bdir / "TFIDF_LR_default.npy")))
+            env.append(_env_row(s.split_id, "oof", got[0], np.load(bdir / "oof_TFIDF_LR_default.npy")))
+    if not rows:
+        return
+    per = pd.DataFrame(rows)
+    per.to_csv(out / "per_split.csv", index=False)
+    pd.DataFrame(iters).to_csv(out / "n_iter.csv", index=False)
+    env_df = pd.DataFrame(env)
+    env_df.to_csv(out / "environment_check.csv", index=False)
+    n_done = per["split_id"].nunique()
+    agg = per.groupby(["variant", "kind", "model"], sort=False)[list(rc.RATE_NAMES)].agg(["mean", "std"])
+    agg.columns = [f"{a}_{b}" for a, b in agg.columns]
+    summ = agg.reset_index()
+    summ.to_csv(out / "summary.csv", index=False)
+    lines = ["# Сошедшаяся n-граммная модель на разбиениях групповой проверки", "",
+             f"Готово разбиений: {n_done} из {len(splits)}. Вариант `default`: n-граммная ветвь из кэша основного "
+             "прогона; `converged`: ветвь этого прогона. RandomForest и CatBoost в обоих вариантах из кэша.", "",
+             f"Самопроверка: ансамбли варианта `default`, пересчитанные этим кодом, отличаются от сохранённых в кэше "
+             f"не больше чем на {max(c['ensembles_vs_cache_max_abs_diff'] for c in checks):.2e}.", "",
+             f"Число итераций L-BFGS: от {min(i['n_iter_min'] for i in iters)} до "
+             f"{max(i['n_iter_max'] for i in iters)}; предел достигнут в {sum(i['hit_max_iter'] for i in iters)} "
+             "разбиениях.", ""]
+    lines += _env_lines(env_df, "Сверка окружения: n-граммная модель против конфигурации по умолчанию прогона-основы")
+    for kind in rc.KINDS:
+        for variant in VARIANTS:
+            part = summ[(summ["kind"] == kind) & (summ["variant"] == variant)].drop(columns=["variant", "kind"])
+            lines += [f"## {'Порог 0,5' if kind == 't05' else 'Рабочая точка FPR 1 %'}, вариант {variant}", "",
+                      rc.md_table(part), ""]
+    d_rows, r_rows, t_rows = [], [], []
+    sz = per.groupby("split_id")[["n_train", "n_test"]].first()
+    for kind, metric in (*HEADLINE, ("t1pct", "fpr")):
+        w = per[per["kind"] == kind].pivot_table(index="split_id", columns=["variant", "model"], values=metric)
+        for m in ("TFIDF_LR", *CONV_ENSEMBLES):
+            diff = (w["converged"][m] - w["default"][m]).to_numpy()
+            p = corrected_resampled_ttest(diff, float(sz["n_train"].mean()), float(sz["n_test"].mean())).p \
+                if len(diff) >= 2 else float("nan")
+            d_rows.append({"kind": kind, "metric": metric, "model": m, "default": float(w["default"][m].mean()),
+                           "converged": float(w["converged"][m].mean()), "diff": float(diff.mean()),
+                           "splits_higher": int((diff > 0).sum()), "n_splits": len(diff), "p_nb": p})
+    for kind, metric in HEADLINE:
+        order = {}
+        for variant in VARIANTS:
+            part = per[(per["kind"] == kind) & (per["variant"] == variant)]
+            order[variant] = list(part.groupby("model")[metric].mean().sort_values(ascending=False, kind="stable").index)
+            if n_done >= 2:
+                tt = pairwise_tests(part, metric, reference="TFIDF_LR", models=["TFIDF_LR", *CONV_ENSEMBLES])
+                t_rows += [{"variant": variant, "kind": kind, **r} for r in
+                           tt[["metric", "model_a", "model_b", "mean_a", "mean_b", "mean_diff", "wins_a", "wins_b",
+                               "p_nb", "p_nb_holm"]].to_dict("records")]
+        r_rows.append({"kind": kind, "metric": metric, "order_default": " > ".join(order["default"]),
+                       "order_converged": " > ".join(order["converged"]),
+                       "same_order": order["default"] == order["converged"]})
+    diff_df, rank_df = pd.DataFrame(d_rows), pd.DataFrame(r_rows)
+    diff_df.to_csv(out / "diff_vs_default.csv", index=False)
+    rank_df.to_csv(out / "ranking.csv", index=False)
+    lines += ["## Разность «сошедшаяся минус по умолчанию» (t-тест Надо и Бенджио)", "", rc.md_table(diff_df), "",
+              "## Порядок семи моделей по среднему", "", rc.md_table(rank_df), ""]
+    if t_rows:
+        tests = pd.DataFrame(t_rows)
+        tests.to_csv(out / "stats_vs_ngram.csv", index=False)
+        lines += ["## n-граммная модель против ансамблей (Надо и Бенджио, Холм по 4 сравнениям)", "",
+                  rc.md_table(tests), ""]
+    (out / "tables.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def run_conv(cfg: dict[str, Any], out: Path, *, threads: int, lr_jobs: int = 6, tol: float = CONV_TOL,
+             base_run: Path | None = BASE_RUN, max_iter: int = LR_MAX_ITER, max_splits: int | None = None,
+             evaluate_only: bool = False) -> None:
+    c = run_cfg(cfg, threads)
+    d = load_data(c)
+    out.mkdir(parents=True, exist_ok=True)
+    splits, _ = paper2.make_splits("gkf", d.df, c, out / "_folds")
+    _rm_tree(out / "_folds")
+    main_root = Path(cfg["out_dir"])
+    meta = {"run": "conv", "lr_jobs": lr_jobs, "seed": int(c["seed"]), "lr_tol": tol, "lr_max_iter": max_iter,
+            "config": DEFAULT_NGRAM.name, "splits": [s.split_id for s in splits],
+            "base_run": None if base_run is None else str(base_run),
+            "corpus_sha256": paper2.sha256_file(Path(c["corpus"]))}
+    save_text(out / "meta.json", json.dumps(meta, indent=1, ensure_ascii=False, default=str))
+    if not evaluate_only:
+        tasks: list[FitTask] = []
+        for s in splits[:max_splits]:
+            sdir = out / "probs" / s.split_id
+            sdir.mkdir(parents=True, exist_ok=True)
+            _check_test_idx(s, sdir, main_root / s.protocol / "probs" / s.split_id)
+            tasks += split_tasks(s, d, c, sdir, [DEFAULT_NGRAM])
+        run_tasks(tasks, d, seed=int(c["seed"]), tol=tol, max_iter=max_iter, jobs=lr_jobs)
+    evaluate_conv(d, c, out, splits, main_root, base_run, max_iter)
+
+
+def cgrid_plan(split: Split, base_run: Path, extra_c: Sequence[float], tol: float) -> list[NgramConfig]:
+    state = json.loads((base_run / "probs" / split.split_id / "trials.json").read_text())
+    if state["tol"] != tol:
+        raise RuntimeError(f"{base_run}: base run used tol={state['tol']}, requested {tol}")
+    return cgrid_configs(parse_config(state["best"]), extra_c)
+
+
+def select_config(configs: Sequence[NgramConfig], loss: dict[str, float]) -> NgramConfig:
+    return min(configs, key=lambda c: (loss[c.name], c.C))
+
+
+def cgrid_models(split: Split, sdir: Path, base_dir: Path, main_dir: Path, e4_dir: Path | None, d: Data,
+                 cfg: dict[str, Any], configs: Sequence[NgramConfig]) -> dict[str, Any] | None:
+    parts = {c.name: assemble(split, d, cfg, sdir, c) for c in configs}
+    if any(v is None for v in parts.values()):
+        return None
+    ytr, inner = d.y[split.train], _inner(split, d, cfg)
+    loss = {k: float(log_loss(ytr, np.clip(v[0], 1e-15, 1 - 1e-15))) for k, v in parts.items()}  # type: ignore[index]
+    best, base = select_config(configs, loss), configs[0]
+    test = {"TFIDF_LR": np.load(base_dir / "TFIDF_LR_default.npy"), "CatBoost": np.load(main_dir / "CatBoost.npy"),
+            "TFIDF_LR_c10": parts[base.name][1], "TFIDF_LR_tuned": parts[best.name][1]}  # type: ignore[index]
+    oof = {"TFIDF_LR": np.load(base_dir / "oof_TFIDF_LR_default.npy"),
+           "CatBoost": np.load(main_dir / "oof_CatBoost.npy"),
+           "TFIDF_LR_c10": parts[base.name][0], "TFIDF_LR_tuned": parts[best.name][0]}  # type: ignore[index]
+    pairs = [("_c10", "CatBoost", "TFIDF_LR_c10"), ("_ngt", "CatBoost", "TFIDF_LR_tuned")]
+    if e4_dir is not None and (e4_dir / "CatBoost_tuned.npy").exists():
+        test["CatBoost_tuned"] = np.load(e4_dir / "CatBoost_tuned.npy")
+        oof["CatBoost_tuned"] = np.load(e4_dir / "oof_CatBoost_tuned.npy")
+        pairs.append(("_both", "CatBoost_tuned", "TFIDF_LR_tuned"))
+    train = star_ensembles(test, oof, ytr, inner, pairs, int(cfg["seed"]))
+    curve = {c.name: {"C": c.C, "oof_logloss": loss[c.name], "n_iter": parts[c.name][2],  # type: ignore[index]
+                      "oof": parts[c.name][0], "test": parts[c.name][1]} for c in configs}  # type: ignore[index]
+    return {"test": test, "train": train, "curve": curve, "best": best}
+
+
+CGRID_COMPS: tuple[tuple[str, str], ...] = (
+    ("TFIDF_LR_tuned", "TFIDF_LR_c10"), ("Voting*_ngt", "Voting*_c10"), ("Stacking*_ngt", "Stacking*_c10"),
+    ("Voting*_c10", "TFIDF_LR_c10"), ("Stacking*_c10", "TFIDF_LR_c10"),
+    ("Voting*_ngt", "TFIDF_LR_tuned"), ("Stacking*_ngt", "TFIDF_LR_tuned"),
+    ("Voting*_both", "TFIDF_LR_tuned"), ("Stacking*_both", "TFIDF_LR_tuned"))
+
+
+def rule_check(curve: pd.DataFrame, summ: pd.DataFrame, stats: pd.DataFrame, *, max_c: float, max_iter: int
+               ) -> dict[str, Any]:
+    sel = curve[curve["selected"]]
+    out: dict[str, Any] = {"selected_C": {r.split_id: float(r.C) for r in sel.itertuples()},
+                           "grid_bounded_everywhere": bool((sel["C"] < max_c).all()),
+                           "hit_max_iter": bool((curve["n_iter_max"] >= max_iter).any()), "delta": {}}
+    ok = True
+    for proto in ("gkf", "temporal_fixed"):
+        for kind, metric in HEADLINE:
+            part = summ[(summ["protocol"] == proto) & (summ["kind"] == kind)].set_index("model")[metric]
+            if "TFIDF_LR_tuned" not in part:
+                ok = False
+                continue
+            delta = float(part["TFIDF_LR_tuned"] - part["TFIDF_LR_c10"])
+            out["delta"][f"{proto}_{kind}_{metric}"] = delta
+            ok = ok and abs(delta) <= PLATEAU
+    out["plateau"] = bool(ok and len(out["delta"]) == 4)
+    out["plateau_threshold"] = PLATEAU
+    if len(stats):
+        row = stats[(stats["model_a"] == "Stacking*_ngt") & (stats["model_b"] == "TFIDF_LR_tuned")
+                    & (stats["kind"] == "t1pct") & (stats["metric"] == "recall")]
+        if len(row):
+            r = row.iloc[0]
+            kept = bool(r["diff"] > 0 and r["folds_a_better"] == r["n_folds"] and r["p_nb"] < 0.05)
+            out["stacking_vs_ngram_recall_t1pct"] = {"diff": float(r["diff"]), "folds": int(r["folds_a_better"]),
+                                                     "n_folds": int(r["n_folds"]), "p_nb": float(r["p_nb"]),
+                                                     "advantage_kept": kept}
+    return out
+
+
+def evaluate_cgrid(d: Data, cfg: dict[str, Any], out: Path, splits: Sequence[Split], main_root: Path,
+                   base_run: Path, e4_root: Path | None, extra_c: Sequence[float], tol: float, max_iter: int,
+                   n_boot: int = rc.N_BOOT) -> None:
+    rows, curve, env = [], [], []
+    done: list[tuple[Split, dict[str, np.ndarray], dict[str, float]]] = []
+    for s in splits:
+        sdir, base_dir = out / "probs" / s.split_id, base_run / "probs" / s.split_id
+        configs = cgrid_plan(s, base_run, extra_c, tol)
+        e4_dir = None if e4_root is None else e4_root / s.protocol / s.split_id
+        res = cgrid_models(s, sdir, base_dir, main_root / s.protocol / "probs" / s.split_id, e4_dir, d, cfg, configs)
+        if res is None:
+            continue
+        test, train, best = res["test"], res["train"], res["best"]
+        ytr, yte = d.y[s.train], d.y[s.test]
+        thr = {m: e6.threshold_at_fpr(train[m][ytr == 0], rc.ALPHA) for m in test}
+        for m, p in test.items():
+            for kind, t in (("t05", float(cfg["threshold"])), ("t1pct", thr[m])):
+                rows.append({"protocol": s.protocol, "split_id": s.split_id, "model": m, "kind": kind,
+                             **rc.rates(*rc.confusion(yte, p >= t)), "n_train": len(s.train), "n_test": len(s.test)})
+        for name, c in res["curve"].items():
+            t1 = e6.threshold_at_fpr(c["oof"][ytr == 0], rc.ALPHA)
+            at05, at1 = rc.rates(*rc.confusion(yte, c["test"] >= float(cfg["threshold"]))), \
+                rc.rates(*rc.confusion(yte, c["test"] >= t1))
+            curve.append({"protocol": s.protocol, "split_id": s.split_id, "config": name, "C": c["C"],
+                          "oof_logloss": c["oof_logloss"], "selected": name == best.name,
+                          "n_iter_min": min(c["n_iter"]), "n_iter_max": max(c["n_iter"]),
+                          "f1_t05": at05["f1"], "recall_t1pct": at1["recall"], "fpr_t1pct": at1["fpr"]})
+        save_text(sdir / "trials.json", json.dumps(
+            {"trials": {k: v["oof_logloss"] for k, v in res["curve"].items()}, "best": best.name,
+             "base_best": configs[0].name, "n_iter": {k: v["n_iter"] for k, v in res["curve"].items()},
+             "tol": tol, "max_iter": max_iter}, indent=1))
+        done.append((s, test, thr))
+        env.append(_env_row(s.split_id, "test", test["TFIDF_LR_c10"], np.load(base_dir / "TFIDF_LR_tuned.npy")))
+        env.append(_env_row(s.split_id, "oof", train["TFIDF_LR_c10"], np.load(base_dir / "oof_TFIDF_LR_tuned.npy")))
+    if not rows:
+        return
+    per, cur, env_df = pd.DataFrame(rows), pd.DataFrame(curve), pd.DataFrame(env)
+    per.to_csv(out / "per_split.csv", index=False)
+    cur.to_csv(out / "curve.csv", index=False)
+    env_df.to_csv(out / "environment_check.csv", index=False)
+    summ = per.groupby(["protocol", "kind", "model"], sort=False)[list(rc.RATE_NAMES)].mean().reset_index()
+    summ.to_csv(out / "summary.csv", index=False)
+    lines = ["# Расширенная сетка C настроенной n-граммной модели", "",
+             f"Готово разбиений: {len(done)} из {len(splits)}. `_c10`: лучшая конфигурация прогона-основы, обученная "
+             "заново; `_tuned` и `_ngt`: конфигурация, выбранная по внеблочному log-loss среди расширенных значений C; "
+             "`_both`: с CatBoost из E4.", ""]
+    lines += _env_lines(env_df, "Сверка окружения: конфигурация основы, обученная заново, против прогона-основы")
+    lines += ["## Кривая по C (выбор по `oof_logloss`; метрики теста описательные)", "",
+              rc.md_table(cur.drop(columns=["protocol", "config"])), ""]
+    mean_curve = cur[cur["protocol"] == "gkf"].groupby("C")[["oof_logloss", "f1_t05", "recall_t1pct", "fpr_t1pct"]] \
+        .mean().reset_index()
+    lines += ["## Кривая по C, среднее по фолдам групповой проверки", "", rc.md_table(mean_curve), ""]
+    for proto in ("gkf", "temporal_fixed"):
+        for kind in rc.KINDS:
+            part = summ[(summ["protocol"] == proto) & (summ["kind"] == kind)]
+            if len(part):
+                lines += [f"## {proto}, {'порог 0,5' if kind == 't05' else 'рабочая точка FPR 1 %'}", "",
+                          rc.md_table(part[["model", *rc.RATE_NAMES]]), ""]
+    st_df = pd.DataFrame(gkf_comparisons(per[per["protocol"] == "gkf"], CGRID_COMPS))
+    if len(st_df):
+        st_df.to_csv(out / "stats_gkf.csv", index=False)
+        lines += ["## GroupKFold, повтор 0: парные сравнения (t-тест Надо и Бенджио, без поправки)", "",
+                  rc.md_table(st_df), ""]
+    b_rows = fixed_comparisons(done, CGRID_COMPS, d, cfg, n_boot)
+    if b_rows:
+        bdf = pd.DataFrame(b_rows)
+        bdf.to_csv(out / "bootstrap_fixed.csv", index=False)
+        lines += ["## Фиксированная граница: парный групповой бутстреп", "", rc.md_table(bdf), ""]
+    check = rule_check(cur, summ, st_df, max_c=max(float(x) for x in extra_c), max_iter=max_iter)
+    check["complete"] = len(done) == len(splits)
+    save_text(out / "rule_check.json", json.dumps(check, indent=1, ensure_ascii=False))
+    lines += ["## Проверка правил, записанных до прогона", "", "```json",
+              json.dumps(check, indent=1, ensure_ascii=False), "```", ""]
+    (out / "tables.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def run_cgrid(cfg: dict[str, Any], out: Path, *, threads: int, lr_jobs: int = 6, tol: float = CONV_TOL,
+              base_run: Path = BASE_RUN, extra_c: Sequence[float] = EXTRA_C, max_iter: int = CGRID_MAX_ITER,
+              split_ids: Sequence[str] | None = None, evaluate_only: bool = False,
+              e4_root: Path | None = Path("results/paper2_e4")) -> None:
+    c = run_cfg(cfg, threads)
+    d = load_data(c)
+    out.mkdir(parents=True, exist_ok=True)
+    splits = r2_splits(d, c, out / "_folds")
+    meta = {"run": "cgrid", "lr_jobs": lr_jobs, "seed": int(c["seed"]), "lr_tol": tol, "lr_max_iter": max_iter,
+            "extra_C": list(extra_c), "base_run": str(base_run), "splits": [s.split_id for s in splits],
+            "configs": {s.split_id: [x.name for x in cgrid_plan(s, base_run, extra_c, tol)] for s in splits},
+            "corpus_sha256": paper2.sha256_file(Path(c["corpus"]))}
+    save_text(out / "meta.json", json.dumps(meta, indent=1, ensure_ascii=False, default=str))
+    if not evaluate_only:
+        tasks: list[FitTask] = []
+        for s in splits:
+            if split_ids is not None and s.split_id not in split_ids:
+                continue
+            sdir = out / "probs" / s.split_id
+            sdir.mkdir(parents=True, exist_ok=True)
+            _check_test_idx(s, sdir, base_run / "probs" / s.split_id)
+            tasks += split_tasks(s, d, c, sdir, cgrid_plan(s, base_run, extra_c, tol))
+        tasks.sort(key=lambda t: -t.config.C)
+        run_tasks(tasks, d, seed=int(c["seed"]), tol=tol, max_iter=max_iter, jobs=lr_jobs)
+    evaluate_cgrid(d, c, out, splits, Path(cfg["out_dir"]), base_run,
+                   e4_root if e4_root and e4_root.exists() else None, extra_c, tol, max_iter)
 
 
 def augmented(d: Data, ext: pd.DataFrame, cfg: dict[str, Any]) -> tuple[Data, Split]:
@@ -778,7 +1252,7 @@ def smoke_base(root: Path, threads: int) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Paper 2 revision runs R1-R3 (resumable).")
-    ap.add_argument("run", choices=("r1", "r2", "r3"))
+    ap.add_argument("run", choices=("r1", "r2", "r3", "conv", "cgrid"))
     ap.add_argument("--config", type=Path, default=Path("configs/paper2.yaml"))
     ap.add_argument("--out", type=Path, default=None, help="по умолчанию results/paper2_revision/<run>")
     ap.add_argument("--threads", type=int, default=8, help="потоки RF и CatBoost; не менять при возобновлении")
@@ -789,8 +1263,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lr-jobs", type=int, default=6, help="r2: параллельные обучения логистической регрессии")
     ap.add_argument("--splits", nargs="+", default=None, help="r2: только эти разбиения (r0_f0 … fix_2026-05)")
     ap.add_argument("--max-configs", type=int, default=None, help="r2: только первые N конфигураций (проверка)")
-    ap.add_argument("--lr-tol", type=float, default=LR_TOL_DEFAULT,
-                    help="r2: критерий остановки L-BFGS; при значении не по умолчанию каталог вывода — r2_tol<значение>")
+    ap.add_argument("--lr-tol", type=float, default=None,
+                    help="критерий остановки L-BFGS (r2: по умолчанию 1e-4, при другом значении каталог вывода — "
+                         "r2_tol<значение>; conv и cgrid: по умолчанию 1e-6)")
+    ap.add_argument("--base-run", type=Path, default=BASE_RUN,
+                    help="conv, cgrid: прогон r2 с тем же tol (лучшие конфигурации разбиений и сверка окружения)")
+    ap.add_argument("--extra-c", type=float, nargs="+", default=list(EXTRA_C),
+                    help="cgrid: значения C сверх лучшего значения основы")
+    ap.add_argument("--lr-max-iter", type=int, default=None,
+                    help="conv, cgrid: предел итераций L-BFGS (по умолчанию 2000 и 20000)")
     ap.add_argument("--phishtank", type=Path, default=Path("data/external/phishtank/phishtank_2026-10-02.parquet"))
     ap.add_argument("--post-config", type=Path, default=Path("configs/corpus_v2_post.yaml"))
     ap.add_argument("--phishtank-after", default=None, metavar="YYYY-MM-DD",
@@ -799,6 +1280,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tranco-early", type=Path, default=Path("data/external/tranco_2025-09-28.csv"))
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    late = args.run in ("conv", "cgrid")
+    args.lr_tol = (CONV_TOL if late else LR_TOL_DEFAULT) if args.lr_tol is None else args.lr_tol
     if args.smoke:
         root = Path("results/paper2_revision_smoke")
         cfg = smoke_base(root, args.threads)
@@ -808,6 +1291,8 @@ def main(argv: list[str] | None = None) -> int:
         name = args.run if args.run != "r2" or args.lr_tol == LR_TOL_DEFAULT else f"r2_tol{args.lr_tol:g}"
         if args.run == "r3" and args.phishtank_after:
             name = f"r3_pt_after_{args.phishtank_after}"
+        if late:
+            name = f"conv_tol{args.lr_tol:g}" if args.run == "conv" else "r2_cgrid"
         out = args.out or Path("results/paper2_revision") / name
     if args.run == "r1":
         run_r1(cfg, out, threads=args.threads, parts=args.only or R1_PARTS, max_splits=args.max_splits,
@@ -816,6 +1301,19 @@ def main(argv: list[str] | None = None) -> int:
         run_r2(cfg, out, threads=args.threads, lr_jobs=args.lr_jobs, split_ids=args.splits,
                max_configs=args.max_configs or (3 if args.smoke else None), evaluate_only=args.evaluate_only,
                e4_root=None if args.smoke else Path("results/paper2_e4"), tol=args.lr_tol)
+    elif late:
+        base = args.base_run
+        if args.smoke:
+            base = Path("results/paper2_revision_smoke") / "r2_base"
+            run_r2(cfg, base, threads=args.threads, lr_jobs=args.lr_jobs, max_configs=3, e4_root=None, tol=args.lr_tol)
+        if args.run == "conv":
+            run_conv(cfg, out, threads=args.threads, lr_jobs=args.lr_jobs, tol=args.lr_tol, base_run=base,
+                     max_iter=args.lr_max_iter or LR_MAX_ITER, max_splits=args.max_splits,
+                     evaluate_only=args.evaluate_only)
+        else:
+            run_cgrid(cfg, out, threads=args.threads, lr_jobs=args.lr_jobs, tol=args.lr_tol, base_run=base,
+                      extra_c=args.extra_c, max_iter=args.lr_max_iter or CGRID_MAX_ITER, split_ids=args.splits,
+                      evaluate_only=args.evaluate_only, e4_root=None if args.smoke else Path("results/paper2_e4"))
     else:
         ext = smoke_external(cfg) if args.smoke else None
         post_hoc = bool(args.phishtank_after) and not args.smoke
