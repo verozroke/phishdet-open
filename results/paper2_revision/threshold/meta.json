@@ -1,0 +1,31 @@
+{
+ "analysis": "C1, C2",
+ "alpha": 0.01,
+ "n_boot": 1000,
+ "seed": 42,
+ "levels": [
+  "stratum",
+  "stratum_platform",
+  "stratum_platform_tld"
+ ],
+ "procedures": [
+  "p1_all_train",
+  "p2_last1",
+  "p2_last2",
+  "p3_platt",
+  "p3_isotonic",
+  "p4_retrain_monthly",
+  "p5_prev_month_benign"
+ ],
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "prob_cache": "results/paper2"
+}

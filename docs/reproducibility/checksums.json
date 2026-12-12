@@ -1,0 +1,91 @@
+{
+ "corpus": {
+  "rows": 443709,
+  "file_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+  "content_sha256": "df78ad21c98a9d8d74b5425b27174f836eb30be440360114c5b9b6b687fdc2ed",
+  "built_at": "2026-10-10T07:21:11.327716+00:00",
+  "code_version": "22826c4",
+  "seed": 20260930,
+  "window": [
+   "2025-10-01T00:00:00+00:00",
+   "2026-10-01T00:00:00+00:00"
+  ],
+  "manifest_sha256": "509ad4a1f6f5f2e5d74a60c75ae2f69742bdd0c786654c972212c36144f18d7d"
+ },
+ "inputs_sha256": {
+  "data/interim/feed_observations.parquet": "71a4ce38ceb236033c963b5f2b7084726748f187fa4117808d31468571ec9167",
+  "data/external/tranco_top1m.csv": "1b3ea0bf9c22240673c1a6aa6c8a30d9edc951f191697f9b60c555b72486101c",
+  "benign_candidates": "c58aa9b1af106edb0f605fea7b25e29f0646943dac28d3b23df8f70d7b70acef"
+ },
+ "tranco": {
+  "list_id": "N2PGW",
+  "permalink": "https://tranco-list.eu/list/N2PGW",
+  "sha256_top1m": "1b3ea0bf9c22240673c1a6aa6c8a30d9edc951f191697f9b60c555b72486101c",
+  "top_n": 1000000
+ },
+ "common_crawl": {
+  "crawls": [
+   "CC-MAIN-2025-43",
+   "CC-MAIN-2025-47",
+   "CC-MAIN-2025-51",
+   "CC-MAIN-2026-04",
+   "CC-MAIN-2026-08",
+   "CC-MAIN-2026-12",
+   "CC-MAIN-2026-17",
+   "CC-MAIN-2026-21",
+   "CC-MAIN-2026-25",
+   "CC-MAIN-2026-30",
+   "CC-MAIN-2026-34",
+   "CC-MAIN-2026-39"
+  ],
+  "index": "columnar URL index (cc-index-table), subset=warc",
+  "sampler_version": 2,
+  "platform_sampler_version": 3
+ },
+ "openphish": {
+  "repository": "https://github.com/openphish/public_feed",
+  "first_commit": "6d544c2730cee4c7a4fffc2698b4306510dff04d",
+  "first_commit_time": "2024-10-12T12:07:01-07:00",
+  "last_commit": "4e8dd78ce3e32bfefdc43cee92b391c9aed3bafc",
+  "last_commit_time": "2026-10-01T12:00:07+00:00",
+  "commits": 12053,
+  "commits_touching_feed": 12051
+ },
+ "psl_snapshot": "tldextract-5.3.2-bundled",
+ "versions_corpus_build": {
+  "python": "3.14.7",
+  "pandas": "3.0.6",
+  "pyarrow": "25.0.1",
+  "duckdb": "1.5.6",
+  "tldextract": "5.3.2"
+ },
+ "versions_experiments": {
+  "python": "3.14.8",
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "sklearn": "1.8.0",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "catboost": "1.2.10"
+ },
+ "experiments": {
+  "seed": 42,
+  "group_col": "etld1_private",
+  "groups": 214772,
+  "fold_fingerprints_gkf": {
+   "r0": "508d1186ce11f835a7e06236e6548bb8f1a2ea722489ef45b09ddb26685f5767",
+   "r1": "17f52dcd01f7080790d647b6ddfa8e687752805e89e1a8947cdee02f9f250ebe",
+   "r2": "f1d5ebef9e72e2159056ad59378aa7c4736dd1726f3e3a1899df168ada756721",
+   "r3": "65b8262a29037e5e520a9c0d54c331130bbf745fa963ce6c607ba2046b2ae80a",
+   "r4": "7e0646135579a1ba29d289fca248e61e53201497886f3ab4c6b58d8bdb511d13"
+  },
+  "repeat_seeds": {
+   "r0": 42,
+   "r1": 43,
+   "r2": 44,
+   "r3": 45,
+   "r4": 46
+  },
+  "stacking_inner_splits": 3
+ }
+}

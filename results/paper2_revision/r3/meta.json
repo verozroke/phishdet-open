@@ -1,0 +1,38 @@
+{
+ "run": "R3",
+ "threads": 24,
+ "seed": 42,
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "external": {
+  "phishtank": {
+   "phishtank_canonical": 75790,
+   "not_in_openphish_history": 69497,
+   "domain_not_in_corpus": 38366,
+   "after_cap": 36078
+  },
+  "benign_post_window": {
+   "benign_candidates_in_window": 344456,
+   "label_conflicts": 18,
+   "benign_pool": 323730,
+   "pool_after_corpus_filters": 323730,
+   "domain_not_in_corpus": 265344
+  }
+ },
+ "b4": {
+  "rows_kept": 411818,
+  "rows_removed": 31891
+ },
+ "a3": {
+  "rows_kept": 411026,
+  "rows_removed": 32683
+ }
+}

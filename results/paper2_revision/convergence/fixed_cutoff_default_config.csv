@@ -1,0 +1,5 @@
+machine,tol,n_iter,f1,precision,recall,fpr,decisions_differ_from_laptop_cache
+laptop cache (main run 10.10.2026),0.0001,,0.8491,0.8468,0.8515,0.0769,0
+"sandbox (AVX-512, Python 3.13)",0.0001,33.0,0.8442,0.8412,0.8471,0.0799,1872
+"sandbox (AVX-512, Python 3.13)",1e-06,151.0,0.8515,0.8532,0.8498,0.073,2552
+"sandbox (AVX-512, Python 3.13)",1e-08,274.0,0.8515,0.8532,0.8499,0.073,2558

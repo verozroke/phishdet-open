@@ -1,0 +1,92 @@
+{
+ "gkf/r0_f0": {
+  "params": {
+   "depth": 7,
+   "learning_rate": 0.18284904348503894,
+   "iterations": 1500,
+   "l2_leaf_reg": 6.516710037334028,
+   "random_strength": 0.1777563896468711,
+   "bagging_temperature": 0.41144397425320867
+  },
+  "oof_logloss": 0.27761700017896196,
+  "trial": 29,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.29055581340903774,
+  "final_fit_seconds": 56.8
+ },
+ "gkf/r0_f1": {
+  "params": {
+   "depth": 7,
+   "learning_rate": 0.1179396031279803,
+   "iterations": 1500,
+   "l2_leaf_reg": 2.3678769984602925,
+   "random_strength": 0.1082873996918894,
+   "bagging_temperature": 0.9158407604466606
+  },
+  "oof_logloss": 0.2754215288869343,
+  "trial": 47,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.284256724331788,
+  "final_fit_seconds": 57.7
+ },
+ "gkf/r0_f2": {
+  "params": {
+   "depth": 8,
+   "learning_rate": 0.09376517142196131,
+   "iterations": 1400,
+   "l2_leaf_reg": 2.518351294123925,
+   "random_strength": 0.6600131966320651,
+   "bagging_temperature": 0.8208596446027348
+  },
+  "oof_logloss": 0.27442819562529375,
+  "trial": 42,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.28522285229758565,
+  "final_fit_seconds": 60.8
+ },
+ "gkf/r0_f3": {
+  "params": {
+   "depth": 8,
+   "learning_rate": 0.10099723256791968,
+   "iterations": 1300,
+   "l2_leaf_reg": 2.7455933104725654,
+   "random_strength": 0.26051821425864446,
+   "bagging_temperature": 0.7231871720111461
+  },
+  "oof_logloss": 0.27719883879810103,
+  "trial": 32,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.2890024220026356,
+  "final_fit_seconds": 57.2
+ },
+ "gkf/r0_f4": {
+  "params": {
+   "depth": 8,
+   "learning_rate": 0.13072492593338383,
+   "iterations": 1500,
+   "l2_leaf_reg": 2.287621047533701,
+   "random_strength": 0.3602594286867357,
+   "bagging_temperature": 0.8895781026669649
+  },
+  "oof_logloss": 0.27128830035417756,
+  "trial": 33,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.28357421760515944,
+  "final_fit_seconds": 66.2
+ },
+ "temporal_fixed/fix_2026-05": {
+  "params": {
+   "depth": 8,
+   "learning_rate": 0.10962750633944103,
+   "iterations": 1300,
+   "l2_leaf_reg": 1.8782386844001493,
+   "random_strength": 0.4006696410130204,
+   "bagging_temperature": 0.688187708687449
+  },
+  "oof_logloss": 0.2707270951766868,
+  "trial": 35,
+  "n_trials_complete": 50,
+  "default_oof_logloss": 0.28267967462307153,
+  "final_fit_seconds": 49.2
+ }
+}

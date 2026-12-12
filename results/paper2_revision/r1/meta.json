@@ -1,0 +1,159 @@
+{
+ "run": "R1",
+ "threads": 24,
+ "seed": 42,
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "train_end": "2026-05",
+ "d2_target_rows": 226639,
+ "sliding_width": 8,
+ "extra_cutoffs": [
+  "2026-03",
+  "2026-04",
+  "2026-06"
+ ],
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "splits": {
+  "d1": [
+   {
+    "split_id": "d1_f0",
+    "n_train": 226639,
+    "n_test": 196955,
+    "n_test_a": 56660
+   },
+   {
+    "split_id": "d1_f1",
+    "n_train": 226639,
+    "n_test": 197599,
+    "n_test_a": 56660
+   },
+   {
+    "split_id": "d1_f2",
+    "n_train": 226639,
+    "n_test": 196888,
+    "n_test_a": 56660
+   },
+   {
+    "split_id": "d1_f3",
+    "n_train": 226639,
+    "n_test": 196931,
+    "n_test_a": 56660
+   },
+   {
+    "split_id": "d1_f4",
+    "n_train": 226640,
+    "n_test": 197056,
+    "n_test_a": 56659
+   }
+  ],
+  "d2": [
+   {
+    "split_id": "d2_f0",
+    "n_train": 226639,
+    "n_test": 88742,
+    "n_train_full": 354967
+   },
+   {
+    "split_id": "d2_f1",
+    "n_train": 226639,
+    "n_test": 88742,
+    "n_train_full": 354967
+   },
+   {
+    "split_id": "d2_f2",
+    "n_train": 226645,
+    "n_test": 88742,
+    "n_train_full": 354967
+   },
+   {
+    "split_id": "d2_f3",
+    "n_train": 226639,
+    "n_test": 88742,
+    "n_train_full": 354967
+   },
+   {
+    "split_id": "d2_f4",
+    "n_train": 226640,
+    "n_test": 88741,
+    "n_train_full": 354968
+   }
+  ],
+  "d3": [
+   {
+    "split_id": "slide8_2026-07",
+    "n_train": 284517,
+    "n_test": 37589,
+    "train_months": [
+     "2025-11",
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06"
+    ],
+    "test_month": "2026-07"
+   },
+   {
+    "split_id": "slide8_2026-08",
+    "n_train": 293883,
+    "n_test": 29074,
+    "train_months": [
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07"
+    ],
+    "test_month": "2026-08"
+   },
+   {
+    "split_id": "slide8_2026-09",
+    "n_train": 298683,
+    "n_test": 25266,
+    "train_months": [
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07",
+     "2026-08"
+    ],
+    "test_month": "2026-09"
+   }
+  ],
+  "f5": [
+   {
+    "split_id": "fix_2026-03",
+    "n_train": 208431,
+    "n_test": 204940,
+    "train_end": "2026-03"
+   },
+   {
+    "split_id": "fix_2026-04",
+    "n_train": 240987,
+    "n_test": 174283,
+    "train_end": "2026-04"
+   },
+   {
+    "split_id": "fix_2026-06",
+    "n_train": 322422,
+    "n_test": 102981,
+    "train_end": "2026-06"
+   }
+  ]
+ }
+}

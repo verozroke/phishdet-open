@@ -1,0 +1,556 @@
+{
+  "corpus": "data/corpus/corpus_v2/corpus_v2.parquet",
+  "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+  "manifest_sha256": "509ad4a1f6f5f2e5d74a60c75ae2f69742bdd0c786654c972212c36144f18d7d",
+  "rows": 443709,
+  "phishing": 147903,
+  "groups": 214772,
+  "config": {
+    "name": "paper2",
+    "corpus": "data/corpus/corpus_v2/corpus_v2.parquet",
+    "manifest": "data/corpus/corpus_v2/manifest.json",
+    "out_dir": "results/paper2",
+    "seed": 42,
+    "group_col": "etld1_private",
+    "feature_set": "extended",
+    "threshold": 0.5,
+    "star_booster": "CatBoost",
+    "models": [
+      "DecisionTree",
+      "RandomForest",
+      "GradientBoosting",
+      "XGBoost",
+      "LightGBM",
+      "CatBoost",
+      "TFIDF_LR",
+      "Voting",
+      "Voting*",
+      "Stacking",
+      "Stacking*"
+    ],
+    "stacking_inner_splits": 3,
+    "n_jobs": -1,
+    "protocols": {
+      "gkf": {
+        "n_splits": 5,
+        "repeats": 5
+      },
+      "temporal_expanding": {
+        "min_train_months": 6,
+        "group_disjoint": true
+      },
+      "temporal_fixed": {
+        "train_end": "2026-05",
+        "group_disjoint": true
+      },
+      "random_kfold": {
+        "n_splits": 5
+      }
+    },
+    "stats": {
+      "reference": "Voting*",
+      "metrics": [
+        "f1",
+        "mcc",
+        "recall",
+        "fpr",
+        "roc_auc"
+      ],
+      "bootstrap": {
+        "n_boot": 1000,
+        "metrics": [
+          "f1",
+          "recall",
+          "fpr"
+        ]
+      }
+    },
+    "figures": {
+      "models": [
+        "TFIDF_LR",
+        "RandomForest",
+        "CatBoost",
+        "Voting",
+        "Voting*",
+        "Stacking*"
+      ]
+    },
+    "mlflow_uri": "sqlite:///mlflow.db",
+    "sensitivity": {
+      "enabled": true,
+      "corpus_config": "configs/corpus_v2.yaml",
+      "always": [
+        "pages.dev",
+        "trycloudflare.com",
+        "ipfs.dweb.link"
+      ],
+      "coverage_below": 0.5,
+      "exclude_from_corpus": false
+    }
+  },
+  "sensitivity": {
+    "rule": {
+      "coverage_below": 0.5,
+      "always": [
+        "pages.dev",
+        "trycloudflare.com",
+        "ipfs.dweb.link"
+      ],
+      "decision": "автор, 05.10.2026 (вариант б) и 07.10.2026 (правило)"
+    },
+    "excluded_platforms": [
+      "azurefd.net",
+      "ipfs.dweb.link",
+      "pages.dev",
+      "trycloudflare.com",
+      "typedream.app",
+      "zeabur.app"
+    ],
+    "excluded_rows": {
+      "phishing": 16390,
+      "benign": 375,
+      "phishing_share": 0.1108,
+      "benign_share": 0.0013
+    },
+    "coverage": {
+      "pages.dev": {
+        "n_phishing": 14562,
+        "n_benign": 0,
+        "coverage": 0.0
+      },
+      "vercel.app": {
+        "n_phishing": 10579,
+        "n_benign": 14269,
+        "coverage": 1.7081
+      },
+      "github.io": {
+        "n_phishing": 10227,
+        "n_benign": 9712,
+        "coverage": 1.2026
+      },
+      "blogspot.com": {
+        "n_phishing": 4250,
+        "n_benign": 5210,
+        "coverage": 1.5525
+      },
+      "webflow.io": {
+        "n_phishing": 2892,
+        "n_benign": 2585,
+        "coverage": 1.132
+      },
+      "weebly.com": {
+        "n_phishing": 2192,
+        "n_benign": 2609,
+        "coverage": 1.5073
+      },
+      "netlify.app": {
+        "n_phishing": 2002,
+        "n_benign": 2805,
+        "coverage": 1.7744
+      },
+      "workers.dev": {
+        "n_phishing": 1581,
+        "n_benign": 1563,
+        "coverage": 1.252
+      },
+      "godaddysites.com": {
+        "n_phishing": 1537,
+        "n_benign": 1721,
+        "coverage": 1.418
+      },
+      "framer.app": {
+        "n_phishing": 1157,
+        "n_benign": 823,
+        "coverage": 0.9008
+      },
+      "duckdns.org": {
+        "n_phishing": 744,
+        "n_benign": 615,
+        "coverage": 1.0468
+      },
+      "ipfs.dweb.link": {
+        "n_phishing": 640,
+        "n_benign": 107,
+        "coverage": 0.2117
+      },
+      "typedream.app": {
+        "n_phishing": 610,
+        "n_benign": 200,
+        "coverage": 0.4152
+      },
+      "replit.app": {
+        "n_phishing": 561,
+        "n_benign": 401,
+        "coverage": 0.9052
+      },
+      "r2.dev": {
+        "n_phishing": 345,
+        "n_benign": 271,
+        "coverage": 0.9948
+      },
+      "wixstudio.com": {
+        "n_phishing": 343,
+        "n_benign": 162,
+        "coverage": 0.5981
+      },
+      "framer.website": {
+        "n_phishing": 317,
+        "n_benign": 348,
+        "coverage": 1.3903
+      },
+      "azurewebsites.net": {
+        "n_phishing": 273,
+        "n_benign": 173,
+        "coverage": 0.8025
+      },
+      "square.site": {
+        "n_phishing": 236,
+        "n_benign": 256,
+        "coverage": 1.3737
+      },
+      "azurefd.net": {
+        "n_phishing": 223,
+        "n_benign": 24,
+        "coverage": 0.1363
+      },
+      "trycloudflare.com": {
+        "n_phishing": 220,
+        "n_benign": 6,
+        "coverage": 0.0345
+      },
+      "wixsite.com": {
+        "n_phishing": 171,
+        "n_benign": 95,
+        "coverage": 0.7036
+      },
+      "zeabur.app": {
+        "n_phishing": 135,
+        "n_benign": 38,
+        "coverage": 0.3565
+      },
+      "cloudfront.net": {
+        "n_phishing": 105,
+        "n_benign": 72,
+        "coverage": 0.8684
+      },
+      "ondigitalocean.app": {
+        "n_phishing": 103,
+        "n_benign": 102,
+        "coverage": 1.2541
+      },
+      "onrender.com": {
+        "n_phishing": 84,
+        "n_benign": 86,
+        "coverage": 1.2966
+      },
+      "web.app": {
+        "n_phishing": 80,
+        "n_benign": 91,
+        "coverage": 1.4405
+      },
+      "firebaseapp.com": {
+        "n_phishing": 24,
+        "n_benign": 28,
+        "coverage": 1.4775
+      }
+    },
+    "mode": "subset_eval"
+  },
+  "versions": {
+    "python": "3.14.8",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "sklearn": "1.8.0",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.7.0",
+    "catboost": "1.2.10"
+  },
+  "protocols": {
+    "gkf": {
+      "fold_fingerprints": {
+        "r0": "508d1186ce11f835a7e06236e6548bb8f1a2ea722489ef45b09ddb26685f5767",
+        "r1": "17f52dcd01f7080790d647b6ddfa8e687752805e89e1a8947cdee02f9f250ebe",
+        "r2": "f1d5ebef9e72e2159056ad59378aa7c4736dd1726f3e3a1899df168ada756721",
+        "r3": "65b8262a29037e5e520a9c0d54c331130bbf745fa963ce6c607ba2046b2ae80a",
+        "r4": "7e0646135579a1ba29d289fca248e61e53201497886f3ab4c6b58d8bdb511d13"
+      },
+      "splits": [
+        {
+          "split_id": "r0_f0",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r0_f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r0_f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r0_f3",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r0_f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r1_f0",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r1_f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r1_f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r1_f3",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r1_f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r2_f0",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r2_f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r2_f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r2_f3",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r2_f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r3_f0",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r3_f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r3_f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r3_f3",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r3_f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r4_f0",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r4_f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r4_f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r4_f3",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0
+        },
+        {
+          "split_id": "r4_f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0
+        }
+      ]
+    },
+    "temporal_expanding": {
+      "splits": [
+        {
+          "split_id": "exp_2026-04",
+          "n_train": 208431,
+          "n_test": 25835,
+          "n_removed_overlap": 6721,
+          "test_months": [
+            "2026-04"
+          ]
+        },
+        {
+          "split_id": "exp_2026-05",
+          "n_train": 240987,
+          "n_test": 35342,
+          "n_removed_overlap": 6970,
+          "test_months": [
+            "2026-05"
+          ]
+        },
+        {
+          "split_id": "exp_2026-06",
+          "n_train": 283299,
+          "n_test": 29894,
+          "n_removed_overlap": 9229,
+          "test_months": [
+            "2026-06"
+          ]
+        },
+        {
+          "split_id": "exp_2026-07",
+          "n_train": 322422,
+          "n_test": 37102,
+          "n_removed_overlap": 7403,
+          "test_months": [
+            "2026-07"
+          ]
+        },
+        {
+          "split_id": "exp_2026-08",
+          "n_train": 366927,
+          "n_test": 28572,
+          "n_removed_overlap": 12294,
+          "test_months": [
+            "2026-08"
+          ]
+        },
+        {
+          "split_id": "exp_2026-09",
+          "n_train": 407793,
+          "n_test": 24610,
+          "n_removed_overlap": 11306,
+          "test_months": [
+            "2026-09"
+          ]
+        }
+      ]
+    },
+    "temporal_fixed": {
+      "splits": [
+        {
+          "split_id": "fix_2026-05",
+          "n_train": 283299,
+          "n_test": 135430,
+          "n_removed_overlap": 24980,
+          "train_months": [
+            "2025-10",
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05"
+          ],
+          "test_months": [
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09"
+          ]
+        }
+      ]
+    },
+    "random_kfold": {
+      "fold_fingerprint": "e0d4d1af334d1532f125a450e931c38eb19beef38f2f4d92f8cd79c5ad22c96e",
+      "test_group_seen_in_train_mean": 0.6256059738520611,
+      "splits": [
+        {
+          "split_id": "f0",
+          "n_train": 354966,
+          "n_test": 88743,
+          "n_removed_overlap": 0,
+          "test_group_seen_in_train": 0.6242633221775239
+        },
+        {
+          "split_id": "f1",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0,
+          "test_group_seen_in_train": 0.6264339320727502
+        },
+        {
+          "split_id": "f2",
+          "n_train": 354967,
+          "n_test": 88742,
+          "n_removed_overlap": 0,
+          "test_group_seen_in_train": 0.6264113948299566
+        },
+        {
+          "split_id": "f3",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0,
+          "test_group_seen_in_train": 0.6251225476386337
+        },
+        {
+          "split_id": "f4",
+          "n_train": 354968,
+          "n_test": 88741,
+          "n_removed_overlap": 0,
+          "test_group_seen_in_train": 0.6257986725414408
+        }
+      ]
+    }
+  }
+}

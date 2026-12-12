@@ -1,0 +1,18 @@
+{
+ "analysis": "post hoc TLD sensitivity (option A, 17.10.2026)",
+ "n_tlds": 194,
+ "n_rows": 15126,
+ "share_phish": 0.1022697308371027,
+ "protocols": [
+  "gkf",
+  "temporal_expanding",
+  "temporal_fixed"
+ ],
+ "threshold": 0.5,
+ "corpus": "data/corpus/corpus_v2/corpus_v2.parquet",
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "prob_cache": "results/paper2",
+ "reweighting_reference": "benign of the training period of E3b",
+ "python": "3.13.16",
+ "platform": "Linux-6.18.44-fc-v139-x86_64-with-glibc2.39"
+}

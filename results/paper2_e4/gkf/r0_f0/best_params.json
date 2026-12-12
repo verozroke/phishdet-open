@@ -1,0 +1,15 @@
+{
+ "params": {
+  "depth": 7,
+  "learning_rate": 0.18284904348503894,
+  "iterations": 1500,
+  "l2_leaf_reg": 6.516710037334028,
+  "random_strength": 0.1777563896468711,
+  "bagging_temperature": 0.41144397425320867
+ },
+ "oof_logloss": 0.27761700017896196,
+ "trial": 29,
+ "n_trials_complete": 50,
+ "default_oof_logloss": 0.29055581340903774,
+ "final_fit_seconds": 56.8
+}

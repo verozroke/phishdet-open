@@ -1,0 +1,77 @@
+{
+ "experiment": "E4",
+ "model": "CatBoost (Mode A)",
+ "objective": "OOF log-loss, inner GroupKFold",
+ "n_trials": 50,
+ "sampler": "TPESampler(seed, n_startup_trials=10)",
+ "seed": 42,
+ "threads": 24,
+ "search_space": {
+  "depth": [
+   4,
+   8
+  ],
+  "learning_rate": [
+   0.02,
+   0.3
+  ],
+  "iterations": [
+   300,
+   1500,
+   100
+  ],
+  "l2_leaf_reg": [
+   1.0,
+   10.0
+  ],
+  "random_strength": [
+   0.1,
+   10.0
+  ],
+  "bagging_temperature": [
+   0.0,
+   1.0
+  ]
+ },
+ "inner_splits": 3,
+ "group_col": "etld1_private",
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "versions": {
+  "python": "3.14.8",
+  "catboost": "1.2.10",
+  "optuna": "5.0.0"
+ },
+ "platform": "Linux-7.2.10-arch1-1-x86_64-with-glibc2.44",
+ "splits": [
+  {
+   "protocol": "gkf",
+   "split_id": "r0_f0",
+   "seconds": 1599
+  },
+  {
+   "protocol": "gkf",
+   "split_id": "r0_f1",
+   "seconds": 1503
+  },
+  {
+   "protocol": "gkf",
+   "split_id": "r0_f2",
+   "seconds": 1657
+  },
+  {
+   "protocol": "gkf",
+   "split_id": "r0_f3",
+   "seconds": 1634
+  },
+  {
+   "protocol": "gkf",
+   "split_id": "r0_f4",
+   "seconds": 1694
+  },
+  {
+   "protocol": "temporal_fixed",
+   "split_id": "fix_2026-05",
+   "seconds": 1382
+  }
+ ]
+}

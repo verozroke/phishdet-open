@@ -1,0 +1,73 @@
+name: corpus_v2_pre
+seed: 20260930
+window:
+  start: 2024-10-01
+  end: 2025-10-01
+
+out_dir: data/corpus/corpus_v2_pre
+
+inputs:
+  feed_observations: data/interim/feed_observations.parquet
+  tranco: data/external/tranco_top1m.csv
+  tranco_list_id: "N2PGW"
+  extra_phishing_url_files: []
+
+phishing:
+  source: openphish
+  tranco_bare_host_top_n: 10000
+  max_per_group_per_month: 50
+
+benign:
+  ratio: 2
+  platform_share: 0.15
+  nonplatform_weights: {popular: 45, longtail: 25}
+  popular_top_n: 100000
+  match_homepage_share: true
+  match_homepage_per_platform: true
+  platform_home_shrinkage: 20
+  max_per_group: 20
+  month_borrow_window: 1
+
+benign_cc:
+  out_dir: data/interim/benign_cc/corpus_v2_pre
+  tranco_top_n: 1000000
+  per_group_cap: 10
+  platform_cap_per_tenant: 2
+  supply_margin: 1.5
+  platform_supply_margin: 3.0
+  min_row_groups_per_crawl: 16
+  max_row_groups_per_crawl: 240
+  platform_min_row_groups: 8
+  platform_max_row_groups: 16
+
+platforms:
+  psl_private_suffixes:
+    - pages.dev
+    - vercel.app
+    - github.io
+    - blogspot.com
+    - azurewebsites.net
+    - webflow.io
+    - netlify.app
+    - workers.dev
+    - framer.app
+    - duckdns.org
+    - ipfs.dweb.link
+    - typedream.app
+    - replit.app
+    - r2.dev
+    - wixstudio.com
+    - framer.website
+    - square.site
+    - trycloudflare.com
+    - azurefd.net
+    - wixsite.com
+    - zeabur.app
+    - cloudfront.net
+    - ondigitalocean.app
+    - onrender.com
+    - web.app
+    - firebaseapp.com
+  extra_icann_domains:
+    - weebly.com
+    - godaddysites.com

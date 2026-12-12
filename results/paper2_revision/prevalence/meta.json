@@ -1,0 +1,20 @@
+{
+ "analysis": "E3",
+ "ratios": [
+  10,
+  100
+ ],
+ "n_repeats": 100,
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "alpha": 0.01,
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "prob_cache": "results/paper2"
+}

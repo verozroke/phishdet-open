@@ -1,0 +1,168 @@
+{
+  "rule": {
+    "coverage_below": 0.5,
+    "always": [
+      "pages.dev",
+      "trycloudflare.com",
+      "ipfs.dweb.link"
+    ],
+    "decision": "автор, 05.10.2026 (вариант б) и 07.10.2026 (правило)"
+  },
+  "excluded_platforms": [
+    "azurefd.net",
+    "ipfs.dweb.link",
+    "pages.dev",
+    "trycloudflare.com",
+    "typedream.app",
+    "zeabur.app"
+  ],
+  "excluded_rows": {
+    "phishing": 16390,
+    "benign": 375,
+    "phishing_share": 0.1108,
+    "benign_share": 0.0013
+  },
+  "coverage": {
+    "pages.dev": {
+      "n_phishing": 14562,
+      "n_benign": 0,
+      "coverage": 0.0
+    },
+    "vercel.app": {
+      "n_phishing": 10579,
+      "n_benign": 14269,
+      "coverage": 1.7081
+    },
+    "github.io": {
+      "n_phishing": 10227,
+      "n_benign": 9712,
+      "coverage": 1.2026
+    },
+    "blogspot.com": {
+      "n_phishing": 4250,
+      "n_benign": 5210,
+      "coverage": 1.5525
+    },
+    "webflow.io": {
+      "n_phishing": 2892,
+      "n_benign": 2585,
+      "coverage": 1.132
+    },
+    "weebly.com": {
+      "n_phishing": 2192,
+      "n_benign": 2609,
+      "coverage": 1.5073
+    },
+    "netlify.app": {
+      "n_phishing": 2002,
+      "n_benign": 2805,
+      "coverage": 1.7744
+    },
+    "workers.dev": {
+      "n_phishing": 1581,
+      "n_benign": 1563,
+      "coverage": 1.252
+    },
+    "godaddysites.com": {
+      "n_phishing": 1537,
+      "n_benign": 1721,
+      "coverage": 1.418
+    },
+    "framer.app": {
+      "n_phishing": 1157,
+      "n_benign": 823,
+      "coverage": 0.9008
+    },
+    "duckdns.org": {
+      "n_phishing": 744,
+      "n_benign": 615,
+      "coverage": 1.0468
+    },
+    "ipfs.dweb.link": {
+      "n_phishing": 640,
+      "n_benign": 107,
+      "coverage": 0.2117
+    },
+    "typedream.app": {
+      "n_phishing": 610,
+      "n_benign": 200,
+      "coverage": 0.4152
+    },
+    "replit.app": {
+      "n_phishing": 561,
+      "n_benign": 401,
+      "coverage": 0.9052
+    },
+    "r2.dev": {
+      "n_phishing": 345,
+      "n_benign": 271,
+      "coverage": 0.9948
+    },
+    "wixstudio.com": {
+      "n_phishing": 343,
+      "n_benign": 162,
+      "coverage": 0.5981
+    },
+    "framer.website": {
+      "n_phishing": 317,
+      "n_benign": 348,
+      "coverage": 1.3903
+    },
+    "azurewebsites.net": {
+      "n_phishing": 273,
+      "n_benign": 173,
+      "coverage": 0.8025
+    },
+    "square.site": {
+      "n_phishing": 236,
+      "n_benign": 256,
+      "coverage": 1.3737
+    },
+    "azurefd.net": {
+      "n_phishing": 223,
+      "n_benign": 24,
+      "coverage": 0.1363
+    },
+    "trycloudflare.com": {
+      "n_phishing": 220,
+      "n_benign": 6,
+      "coverage": 0.0345
+    },
+    "wixsite.com": {
+      "n_phishing": 171,
+      "n_benign": 95,
+      "coverage": 0.7036
+    },
+    "zeabur.app": {
+      "n_phishing": 135,
+      "n_benign": 38,
+      "coverage": 0.3565
+    },
+    "cloudfront.net": {
+      "n_phishing": 105,
+      "n_benign": 72,
+      "coverage": 0.8684
+    },
+    "ondigitalocean.app": {
+      "n_phishing": 103,
+      "n_benign": 102,
+      "coverage": 1.2541
+    },
+    "onrender.com": {
+      "n_phishing": 84,
+      "n_benign": 86,
+      "coverage": 1.2966
+    },
+    "web.app": {
+      "n_phishing": 80,
+      "n_benign": 91,
+      "coverage": 1.4405
+    },
+    "firebaseapp.com": {
+      "n_phishing": 24,
+      "n_benign": 28,
+      "coverage": 1.4775
+    }
+  },
+  "mode": "retrained_without"
+}

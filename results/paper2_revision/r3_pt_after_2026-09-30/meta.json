@@ -1,0 +1,26 @@
+{
+ "run": "R3",
+ "threads": 24,
+ "seed": 42,
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "external": {
+  "phishtank": {
+   "table": "data/external/phishtank/phishtank_union_2026-12-07.parquet",
+   "table_canonical": 84384,
+   "submitted_after": "2026-09-30",
+   "phishtank_canonical": 8649,
+   "not_in_openphish_history": 8634,
+   "domain_not_in_corpus": 7643,
+   "after_cap": 7643
+  }
+ }
+}

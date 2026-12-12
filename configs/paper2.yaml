@@ -1,0 +1,45 @@
+name: paper2
+corpus: data/corpus/corpus_v2/corpus_v2.parquet
+manifest: data/corpus/corpus_v2/manifest.json
+out_dir: results/paper2
+
+seed: 42
+group_col: etld1_private
+feature_set: extended
+threshold: 0.5
+star_booster: CatBoost
+stacking_inner_splits: 3
+n_jobs: -1
+
+models: [DecisionTree, RandomForest, GradientBoosting, XGBoost, LightGBM, CatBoost, TFIDF_LR,
+         Voting, "Voting*", Stacking, "Stacking*"]
+
+protocols:
+  gkf:
+    n_splits: 5
+    repeats: 5
+  temporal_expanding:
+    min_train_months: 6
+    group_disjoint: true
+  temporal_fixed:
+    train_end: "2026-05"
+    group_disjoint: true
+
+stats:
+  reference: "Voting*"
+  metrics: [f1, mcc, recall, fpr, roc_auc]
+  bootstrap:
+    n_boot: 1000
+    metrics: [f1, recall, fpr]
+
+figures:
+  models: [TFIDF_LR, RandomForest, CatBoost, Voting, "Voting*", "Stacking*"]
+
+sensitivity:
+  enabled: true
+  corpus_config: configs/corpus_v2.yaml
+  always: [pages.dev, trycloudflare.com, ipfs.dweb.link]
+  coverage_below: 0.5
+  exclude_from_corpus: false
+
+mlflow_uri: sqlite:///mlflow.db

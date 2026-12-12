@@ -1,0 +1,111 @@
+{
+  "split": "r0_f0",
+  "n_train": 354967,
+  "n_test": 88742,
+  "shap_sample": 20000,
+  "seed": 42,
+  "top_shap": [
+    {
+      "feature": "url_length",
+      "share": 0.18798679341223223,
+      "direction": -0.9450717448887803
+    },
+    {
+      "feature": "host_length",
+      "share": 0.12738033159184348,
+      "direction": 0.6840346743642651
+    },
+    {
+      "feature": "is_platform_hosted",
+      "share": 0.07263443350411057,
+      "direction": 0.7338446530478545
+    },
+    {
+      "feature": "path_length",
+      "share": 0.06455274089686615,
+      "direction": -0.7216265411148661
+    },
+    {
+      "feature": "host_token_max_len",
+      "share": 0.054338586518187924,
+      "direction": 0.7945390413278332
+    },
+    {
+      "feature": "n_hyphens_host",
+      "share": 0.053722042327477106,
+      "direction": 0.7468357745005458
+    },
+    {
+      "feature": "n_subdomain_levels",
+      "share": 0.04909694530833516,
+      "direction": -0.5112646237514706
+    },
+    {
+      "feature": "url_entropy",
+      "share": 0.042378439834472315,
+      "direction": -0.05458277096421563
+    },
+    {
+      "feature": "n_digits_host",
+      "share": 0.0336463720374916,
+      "direction": 0.6626877843888545
+    },
+    {
+      "feature": "path_entropy",
+      "share": 0.03207401018225838,
+      "direction": 0.7310440135476993
+    }
+  ],
+  "top_univariate": [
+    {
+      "feature": "host_entropy",
+      "auc": 0.6720208734945844,
+      "direction": 1
+    },
+    {
+      "feature": "n_hyphens_host",
+      "auc": 0.653541996170444,
+      "direction": 1
+    },
+    {
+      "feature": "host_length",
+      "auc": 0.6467512908615011,
+      "direction": 1
+    },
+    {
+      "feature": "n_digits_host",
+      "auc": 0.6295116907683456,
+      "direction": 1
+    },
+    {
+      "feature": "digit_letter_ratio_host",
+      "auc": 0.6263893059169333,
+      "direction": 1
+    },
+    {
+      "feature": "is_platform_hosted",
+      "auc": 0.6257986653414739,
+      "direction": 1
+    },
+    {
+      "feature": "path_depth",
+      "auc": 0.602777540470147,
+      "direction": -1
+    },
+    {
+      "feature": "path_length",
+      "auc": 0.6018275421061727,
+      "direction": -1
+    },
+    {
+      "feature": "tld_length",
+      "auc": 0.5871040115192245,
+      "direction": 1
+    },
+    {
+      "feature": "path_entropy",
+      "auc": 0.5800503307913678,
+      "direction": -1
+    }
+  ]
+}

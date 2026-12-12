@@ -1,0 +1,17 @@
+{
+ "experiment": "precision at assumed phishing prevalence (from E6 operating points)",
+ "formula": "precision = TPR*pi / (TPR*pi + FPR*(1-pi))",
+ "source": "results/paper2_e6/per_split.csv",
+ "protocol": "gkf",
+ "subset": "all",
+ "prevalences_assumed": [
+  0.3333333333333333,
+  0.1,
+  0.01,
+  0.001
+ ],
+ "note": "prevalences are scenarios, not measurements",
+ "python": "3.13.18",
+ "numpy": "2.5.3",
+ "pandas": "3.0.5"
+}

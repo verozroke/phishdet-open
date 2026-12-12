@@ -1,0 +1,32 @@
+no,feature,group,type,definition
+1,url_length,url,int,Length of the canonical URL in characters.
+2,host_length,host,int,Length of the host name.
+3,path_length,path,int,Length of the path component.
+4,query_length,path,int,Length of the query string (without the question mark).
+5,n_query_params,path,int,Number of query parameters: count of '&' plus one; 0 if the query is empty.
+6,n_dots_host,host,int,Number of dots in the host name.
+7,n_hyphens_host,host,int,Number of hyphens in the host name.
+8,n_hyphens_registered,host,int,Number of hyphens in the first label of the registered domain (ICANN section of the Public Suffix List).
+9,n_digits_host,host,int,Number of digits in the host name.
+10,digit_letter_ratio_host,host,float,"Digits divided by letters in the host name; if there are no letters, 1 when digits are present and 0 otherwise."
+11,n_subdomain_levels,host,int,Number of labels to the left of the registered domain; 0 if none.
+12,path_depth,path,int,Number of '/' characters in the path.
+13,n_pct_encoded,path,int,Number of '%' characters in the URL.
+14,has_ip,host,binary,Host is an IPv4 literal or a bracketed IPv6 literal.
+15,has_port,host,binary,URL contains an explicit non-default port.
+16,has_punycode,host,binary,Host contains the substring 'xn--'.
+17,has_at_symbol,url,binary,The authority part of the URL contains '@'.
+18,has_double_slash_path,path,binary,The path contains '//'.
+19,host_entropy,host,float,Shannon entropy (bits) of the character distribution of the host name.
+20,path_entropy,path,float,Shannon entropy (bits) of the character distribution of the path.
+21,url_entropy,url,float,Shannon entropy (bits) of the character distribution of the whole URL.
+22,host_token_max_len,host,int,Length of the longest token of the host name.
+23,path_token_max_len,path,int,Length of the longest token of the path and query.
+24,path_token_mean_len,path,float,Mean token length of the path and query; 0 if there are no tokens.
+25,n_suspicious_tokens,lexical,int,"Number of host, path and query tokens that belong to the list of 50 suspicious tokens (whole-token match)."
+26,brand_in_subdomain,lexical,binary,A token of the subdomain part belongs to the list of 48 brand names.
+27,brand_in_path,lexical,binary,A token of the path or query belongs to the brand list.
+28,brand_in_registered,lexical,binary,The first label of the registered domain equals a brand name.
+29,is_homepage,path,binary,The path is empty or '/' and there is no query string.
+30,tld_length,host,int,Length of the last label of the host name.
+31,is_platform_hosted,platform,binary,Host is a subdomain of a hosting platform: a private suffix of the Public Suffix List or one of two listed platform domains.

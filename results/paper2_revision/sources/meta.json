@@ -1,0 +1,77 @@
+{
+ "analysis": "A1-A2, B1-B3",
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "alpha": 0.01,
+ "min_cell": 30,
+ "protocols": [
+  "gkf",
+  "temporal_fixed"
+ ],
+ "clean": {
+  "phishing": 147903,
+  "deficit_platforms": [
+   "azurefd.net",
+   "ipfs.dweb.link",
+   "pages.dev",
+   "trycloudflare.com",
+   "typedream.app",
+   "zeabur.app"
+  ],
+  "phish_on_deficit_platforms": 16390,
+  "phish_only_tld": 15126,
+  "intersection": 0,
+  "union": 31516,
+  "union_share": 0.21308560340222985,
+  "benign_removed": 375,
+  "clean_rows": 411818
+ },
+ "tranco_early": {
+  "benign_nonplatform_urls": 251434,
+  "urls_in_early_list": 0.8700136019790482,
+  "domains": 91246,
+  "domains_in_early_list": 0.7670911601604454,
+  "popular_urls": 158190,
+  "popular_urls_in_early_list": 0.962981225109046,
+  "popular_urls_still_popular": 0.8049750300271825,
+  "longtail_urls": 93244,
+  "longtail_urls_in_early_list": 0.7122924799450903,
+  "longtail_urls_popular_in_early_list": 0.023679807816052507,
+  "urls_in_early_list_by_month": {
+   "2025-10": 0.8970670391061453,
+   "2025-11": 0.8807754118119727,
+   "2025-12": 0.8835934824093555,
+   "2026-01": 0.8736150603000294,
+   "2026-02": 0.8691489361702127,
+   "2026-03": 0.8751595183931643,
+   "2026-04": 0.8657849089332177,
+   "2026-05": 0.8820119280977603,
+   "2026-06": 0.8709066305818673,
+   "2026-07": 0.8755749405233941,
+   "2026-08": 0.8612082739560392,
+   "2026-09": 0.8017393867924528
+  },
+  "file": "data/external/tranco_2025-09-28.csv",
+  "sha256": "d4a68968bd6e0bf4d5ebf824df9feb6451f5477395afde1e3f5a36b54fa03416",
+  "benign_removed": 32683
+ },
+ "subsets": [
+  "all",
+  "platform",
+  "nonplatform",
+  "reweighted",
+  "clean",
+  "no_deficit",
+  "no_tld",
+  "tranco_early"
+ ],
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "prob_cache": "results/paper2"
+}

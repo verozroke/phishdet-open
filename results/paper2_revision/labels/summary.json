@@ -1,0 +1,22 @@
+{
+ "phishtank_urls": 75790,
+ "phishtank_domains": 34704,
+ "phishing_urls": 147903,
+ "phishing_url_match": 4772,
+ "phishing_url_match_share": 0.03226438949852268,
+ "phishing_domain_match": 21716,
+ "phishing_domain_match_share": 0.14682596025773648,
+ "phishing_domain_match_share_nonplatform": 0.18820405626800746,
+ "benign_urls": 295806,
+ "benign_url_match": 5,
+ "benign_url_match_share": 1.6902970189921773e-05,
+ "benign_domains": 128194,
+ "benign_domain_match": 202,
+ "benign_domain_match_share": 0.001575736773951979,
+ "benign_urls_on_matched_domains": 1310,
+ "phishtank_file": "data/external/phishtank/phishtank_2026-10-02.parquet",
+ "phishtank_sha256": "f4e52d36ce83e1183932db6165d53d1cb884b025e6bcbb6b47fc1e3b71e8b908",
+ "submission_min": "2011-02-18 10:50:32+00:00",
+ "submission_max": "2026-10-01 22:33:11+00:00",
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e"
+}

@@ -1,0 +1,270 @@
+{
+  "alarm_threshold": 0.75,
+  "features": {
+    "is_homepage": {
+      "auc": 0.53,
+      "separability": 0.53
+    },
+    "url_length": {
+      "auc": 0.4483,
+      "separability": 0.5517
+    },
+    "path_length": {
+      "auc": 0.398,
+      "separability": 0.602
+    },
+    "path_slashes": {
+      "auc": 0.3972,
+      "separability": 0.6028
+    },
+    "n_subdomain_levels": {
+      "auc": 0.5022,
+      "separability": 0.5022
+    },
+    "has_query": {
+      "auc": 0.486,
+      "separability": 0.514
+    },
+    "n_query_params": {
+      "auc": 0.485,
+      "separability": 0.515
+    },
+    "is_https": {
+      "auc": 0.3631,
+      "separability": 0.6369
+    },
+    "has_www": {
+      "auc": 0.4415,
+      "separability": 0.5585
+    },
+    "is_platform_hosted": {
+      "auc": 0.6258,
+      "separability": 0.6258
+    },
+    "month_index": {
+      "auc": 0.5,
+      "separability": 0.5
+    }
+  },
+  "tld_indicators": {
+    "com": {
+      "share_phishing": 0.2684,
+      "share_benign": 0.3603,
+      "separability": 0.546
+    },
+    "app": {
+      "share_phishing": 0.1114,
+      "share_benign": 0.0648,
+      "separability": 0.5233
+    },
+    "io": {
+      "share_phishing": 0.1,
+      "share_benign": 0.0497,
+      "separability": 0.5252
+    },
+    "dev": {
+      "share_phishing": 0.115,
+      "share_benign": 0.0062,
+      "separability": 0.5544
+    },
+    "org": {
+      "share_phishing": 0.0142,
+      "share_benign": 0.0488,
+      "separability": 0.5173
+    },
+    "net": {
+      "share_phishing": 0.0189,
+      "share_benign": 0.0447,
+      "separability": 0.5129
+    },
+    "ru": {
+      "share_phishing": 0.0041,
+      "share_benign": 0.0349,
+      "separability": 0.5154
+    },
+    "de": {
+      "share_phishing": 0.0054,
+      "share_benign": 0.0304,
+      "separability": 0.5125
+    },
+    "cn": {
+      "share_phishing": 0.014,
+      "share_benign": 0.0192,
+      "separability": 0.5026
+    },
+    "jp": {
+      "share_phishing": 0.0006,
+      "share_benign": 0.0224,
+      "separability": 0.5109
+    },
+    "cc": {
+      "share_phishing": 0.0316,
+      "share_benign": 0.0039,
+      "separability": 0.5138
+    },
+    "br": {
+      "share_phishing": 0.0053,
+      "share_benign": 0.0159,
+      "separability": 0.5053
+    },
+    "top": {
+      "share_phishing": 0.0297,
+      "share_benign": 0.0008,
+      "separability": 0.5144
+    },
+    "in": {
+      "share_phishing": 0.0046,
+      "share_benign": 0.0121,
+      "separability": 0.5038
+    },
+    "fr": {
+      "share_phishing": 0.0022,
+      "share_benign": 0.0121,
+      "separability": 0.505
+    },
+    "uk": {
+      "share_phishing": 0.0018,
+      "share_benign": 0.0119,
+      "separability": 0.5051
+    },
+    "id": {
+      "share_phishing": 0.0088,
+      "share_benign": 0.0074,
+      "separability": 0.5007
+    },
+    "edu": {
+      "share_phishing": 0.0,
+      "share_benign": 0.0114,
+      "separability": 0.5057
+    },
+    "it": {
+      "share_phishing": 0.0013,
+      "share_benign": 0.0106,
+      "separability": 0.5046
+    },
+    "xyz": {
+      "share_phishing": 0.0205,
+      "share_benign": 0.0,
+      "separability": 0.5102
+    }
+  },
+  "class_shares": {
+    "0": {
+      "is_homepage": 0.3982,
+      "is_https": 0.926,
+      "has_www": 0.2707,
+      "is_platform_hosted": 0.15,
+      "has_query": 0.1078
+    },
+    "1": {
+      "is_homepage": 0.4582,
+      "is_https": 0.6522,
+      "has_www": 0.1537,
+      "is_platform_hosted": 0.4016,
+      "has_query": 0.0797
+    }
+  },
+  "alarms": [],
+  "homepage_within_platform": {
+    "azurewebsites.net": {
+      "n": 446,
+      "auc": 0.497,
+      "separability": 0.503
+    },
+    "blogspot.com": {
+      "n": 9460,
+      "auc": 0.5009,
+      "separability": 0.5009
+    },
+    "duckdns.org": {
+      "n": 1359,
+      "auc": 0.4886,
+      "separability": 0.5114
+    },
+    "framer.app": {
+      "n": 1980,
+      "auc": 0.499,
+      "separability": 0.501
+    },
+    "framer.website": {
+      "n": 665,
+      "auc": 0.5005,
+      "separability": 0.5005
+    },
+    "github.io": {
+      "n": 19939,
+      "auc": 0.4999,
+      "separability": 0.5001
+    },
+    "godaddysites.com": {
+      "n": 3258,
+      "auc": 0.4995,
+      "separability": 0.5005
+    },
+    "ipfs.dweb.link": {
+      "n": 747,
+      "auc": 0.6065,
+      "separability": 0.6065
+    },
+    "netlify.app": {
+      "n": 4807,
+      "auc": 0.5066,
+      "separability": 0.5066
+    },
+    "ondigitalocean.app": {
+      "n": 205,
+      "auc": 0.5063,
+      "separability": 0.5063
+    },
+    "r2.dev": {
+      "n": 616,
+      "auc": 0.5,
+      "separability": 0.5
+    },
+    "replit.app": {
+      "n": 962,
+      "auc": 0.5044,
+      "separability": 0.5044
+    },
+    "square.site": {
+      "n": 492,
+      "auc": 0.4979,
+      "separability": 0.5021
+    },
+    "typedream.app": {
+      "n": 810,
+      "auc": 0.4943,
+      "separability": 0.5057
+    },
+    "vercel.app": {
+      "n": 24848,
+      "auc": 0.4918,
+      "separability": 0.5082
+    },
+    "webflow.io": {
+      "n": 5477,
+      "auc": 0.5007,
+      "separability": 0.5007
+    },
+    "weebly.com": {
+      "n": 4801,
+      "auc": 0.5003,
+      "separability": 0.5003
+    },
+    "wixsite.com": {
+      "n": 266,
+      "auc": 0.5,
+      "separability": 0.5
+    },
+    "wixstudio.com": {
+      "n": 505,
+      "auc": 0.5,
+      "separability": 0.5
+    },
+    "workers.dev": {
+      "n": 3144,
+      "auc": 0.4839,
+      "separability": 0.5161
+    }
+  }
+}

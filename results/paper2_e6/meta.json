@@ -1,0 +1,35 @@
+{
+ "experiment": "E6",
+ "alphas": [
+  0.005,
+  0.01,
+  0.02
+ ],
+ "main_alpha": 0.01,
+ "models": [
+  "RandomForest",
+  "CatBoost",
+  "TFIDF_LR",
+  "Voting",
+  "Voting*",
+  "Stacking",
+  "Stacking*"
+ ],
+ "protocols": {
+  "gkf": 25,
+  "temporal_fixed": 1
+ },
+ "prob_cache": "results/paper2",
+ "corpus": "data/corpus/corpus_v2/corpus_v2.parquet",
+ "corpus_sha256": "73eff4be3722c484d64522788b8083e51fe1887deff8f2236b545b79f1f3599e",
+ "group_col": "etld1_private",
+ "seed": 42,
+ "stacking_inner_splits": 3,
+ "star_booster": "CatBoost",
+ "n_boot": 1000,
+ "subsets": [
+  "no_deficit"
+ ],
+ "python": "3.13.16",
+ "platform": "Linux-6.18.44-fc-v139-x86_64-with-glibc2.39"
+}

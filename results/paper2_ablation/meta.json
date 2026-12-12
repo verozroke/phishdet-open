@@ -1,0 +1,49 @@
+{
+  "model": "CatBoost (defaults)",
+  "seed": 42,
+  "threshold": 0.5,
+  "folds": "paper2 gkf repeat 0",
+  "groups": {
+    "host": [
+      "host_length",
+      "n_dots_host",
+      "n_hyphens_host",
+      "n_hyphens_registered",
+      "n_digits_host",
+      "digit_letter_ratio_host",
+      "n_subdomain_levels",
+      "host_entropy",
+      "host_token_max_len",
+      "tld_length",
+      "has_ip",
+      "has_port",
+      "has_punycode"
+    ],
+    "path": [
+      "path_length",
+      "query_length",
+      "n_query_params",
+      "path_depth",
+      "n_pct_encoded",
+      "has_double_slash_path",
+      "path_entropy",
+      "path_token_max_len",
+      "path_token_mean_len",
+      "is_homepage"
+    ],
+    "url": [
+      "url_length",
+      "url_entropy",
+      "has_at_symbol"
+    ],
+    "lexical": [
+      "n_suspicious_tokens",
+      "brand_in_subdomain",
+      "brand_in_path",
+      "brand_in_registered"
+    ],
+    "platform": [
+      "is_platform_hosted"
+    ]
+  }
+}
