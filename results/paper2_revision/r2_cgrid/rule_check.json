@@ -1,0 +1,28 @@
+{
+ "selected_C": {
+  "r0_f0": 10.0,
+  "r0_f1": 10.0,
+  "r0_f2": 10.0,
+  "r0_f3": 10.0,
+  "r0_f4": 10.0,
+  "fix_2026-05": 10.0
+ },
+ "grid_bounded_everywhere": true,
+ "hit_max_iter": false,
+ "delta": {
+  "gkf_t05_f1": 0.0,
+  "gkf_t1pct_recall": 0.0,
+  "temporal_fixed_t05_f1": 0.0,
+  "temporal_fixed_t1pct_recall": 0.0
+ },
+ "plateau": true,
+ "plateau_threshold": 0.002,
+ "stacking_vs_ngram_recall_t1pct": {
+  "diff": 0.007647994061401242,
+  "folds": 5,
+  "n_folds": 5,
+  "p_nb": 0.004577291922143976,
+  "advantage_kept": true
+ },
+ "complete": true
+}

@@ -122,6 +122,12 @@ Table 2 (domain-grouped comparison of eleven models)
     results/paper2/gkf/per_split.csv, results/paper2/gkf/stats_*.csv
 Table 3 (tuned n-gram model, all n-gram models trained to convergence)
     results/paper2_revision/r2_tol1e-06/summary.csv
+Section 4.3 (n-gram model trained to convergence on all 25 splits)
+    results/paper2_revision/conv_tol1e-06/per_split.csv,
+    results/paper2_revision/conv_tol1e-06/diff_vs_default.csv
+Sections 5.1 and 6 (extended grid of C for the tuned n-gram model)
+    results/paper2_revision/r2_cgrid/curve.csv,
+    results/paper2_revision/r2_cgrid/rule_check.json
 Table 4 (operating point at a false positive rate of 1%)
     results/paper2_e6/summary.csv
 Table 5 (threshold procedures on the months after training)

@@ -1,0 +1,3 @@
+kind,metric,order_default,order_converged,same_order
+t05,f1,Stacking* > Stacking > Voting* > Voting > TFIDF_LR > CatBoost > RandomForest,Stacking* > Stacking > Voting* > TFIDF_LR > Voting > CatBoost > RandomForest,False
+t1pct,recall,Stacking > Stacking* > TFIDF_LR > Voting > Voting* > CatBoost > RandomForest,Stacking > Stacking* > TFIDF_LR > Voting > Voting* > CatBoost > RandomForest,True
